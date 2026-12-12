@@ -12,8 +12,13 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
 
 ## Phase 2: Floppa
 - Branding: name, icon, colors (Floppa green), own New Tab page
-- CPU tuning: compile for `x86-64-v3` (AVX2, FMA) for C++ and Rust code, like Thorium. Runs on every CPU from
-  about 2015 on (Intel Haswell, AMD Zen). Measured against the stock build before it is kept
+- CPU tuning, the way Thorium does it (BSD-3 licensed, compatible): Thorium adds a GN argument
+  `thorium_x86_profile` through `other/thorium-build-config-and-simd.patch` (637 lines, touches
+  `build/config/BUILDCONFIG.gn`, `build/config/compiler/BUILD.gn`, `compiler_cpu_abi.gn`, `compiler_opt.gni`,
+  `build/config/win/BUILD.gn`). Its `avx2_fma` profile needs SSE3, AVX, AVX2, FMA, F16C (Skylake / Zen and newer)
+  and feeds C/C++, Rust and V8. Floppa takes the same profile idea, rebased onto ungoogled-chromium's tree, and
+  keeps it only if a benchmark against the stock phase 1 build shows a gain. Thorium also sets
+  `disable_fieldtrial_testing_config`, `enable_reporting=false`, `v8_enable_wasm_simd256_revec`, `rtc_enable_avx2`
 - Built-in adblock with Brave's open-source `adblock-rust` engine (MPL-2.0), as a Rust component
 - Floppa Chrome's privacy and gaming settings as built-in defaults (no "managed by your organization")
 - Chrome Web Store installs (ungoogled-chromium blocks them by default; a setting or helper brings them back)
