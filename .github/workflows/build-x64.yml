@@ -1,0 +1,17 @@
+name: Build Floppa Browser (Windows x64)
+# Runs on GitHub's Windows servers, never on the owner's PC.
+# The build is split into chained stages (each under GitHub's 6-hour job limit); every stage resumes from the
+# previous stage's uploaded build folder. The finished installer and zip are uploaded as an artifact of this run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-x64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/reusable-build.yml

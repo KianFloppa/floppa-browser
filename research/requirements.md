@@ -23,3 +23,8 @@ Source: https://github.com/ungoogled-software/ungoogled-chromium-windows (README
   `build\` except `download_cache`
 - `flags.windows.gn` at that release: `is_official_build=true`, `chrome_pgo_phase=2`, `is_clang=true`, `clang_version="23"`,
   `enable_rust=true`, `proprietary_codecs=true`, `ffmpeg_branding="Chrome"`, `target_cpu="x64"`, no symbols
+
+## Cloud build (GitHub Actions)
+ungoogled-chromium-windows builds on `windows-2022` runners in up to 16 chained jobs (`build-1` ... `build-16`), each
+resuming from the previous job's uploaded build folder (artifact `build-artifact`), then a `complete` job checks it
+finished. The prepare step installs Windows SDK 10.0.28000.0 on the runner if it is missing.

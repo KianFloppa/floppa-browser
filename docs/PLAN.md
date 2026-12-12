@@ -5,10 +5,11 @@ Floppa Browser lives next to Google Chrome: Claude in Chrome is only supported i
 Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (Netflix) needs a license from Google.
 
 ## Phase 1: test build (now)
+- Built in the cloud with GitHub Actions, never on the owner's PC (owner's decision, 2026-12-12)
 - Stock ungoogled-chromium-windows, newest release tag (159.0.8154.58 on 2026-12-12)
 - Upstream flags already include `is_official_build=true` (ThinLTO + optimizations) and `chrome_pgo_phase=2`
   (profile-guided optimization) and `enable_rust=true`
-- Goal: it builds and runs, and we know how long a build takes on a Ryzen 5 7500F with 32 GB RAM
+- Goal: it builds and runs, and we know how many stages and hours a cloud build needs
 
 ## Phase 2: Floppa
 - Branding: name, icon, colors (Floppa green), own New Tab page
@@ -24,6 +25,5 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
 - Chrome Web Store installs (ungoogled-chromium blocks them by default; a setting or helper brings them back)
 
 ## Phase 3: releases
-- Decide: build on the owner's PC, or a split multi-stage GitHub Actions build like ungoogled-chromium-windows
 - Every Chromium release (about every 4 weeks) and every urgent security fix needs a new build
 - Download site like floppachrome.pages.dev

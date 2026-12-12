@@ -8,32 +8,29 @@ For the quick win on the normal Chrome, see [Floppa Chrome](https://github.com/K
 
 ## Status
 
-Phase 1: first test build on the owner's PC, stock ungoogled-chromium, to measure build time and disk space and
-to check the toolchain works. Floppa changes come after that build works (see [docs/PLAN.md](docs/PLAN.md)).
+Phase 1: first test build, stock ungoogled-chromium 159.0.8154.58-1.1, to check the build works and how long it takes.
+Floppa changes come after that build works (see [docs/PLAN.md](docs/PLAN.md)).
 
-## Building
+## Building (in the cloud, not on the owner's PC)
 
-Run [tools/floppa_browser_build.bat](tools/floppa_browser_build.bat) (it asks for admin rights). It keeps a copy of
-itself in `Documents\CLAUDE AI CONSOLE` and updates itself from this repo.
+Builds run on GitHub's free Windows servers with **Actions > Build Floppa Browser (Windows x64) > Run workflow**.
+GitHub stops a job after 6 hours, so the build is split into up to 16 chained stages: each one downloads the
+previous stage's build folder, continues, and uploads it again. The last stage uploads the finished installer and
+zip as an artifact of the run. This is the same setup ungoogled-chromium-windows uses for its own releases
+(`.github/workflows/reusable-build.yml`, `.github/actions/stage`), taken over unchanged.
 
-1. **Check this PC**: disk space and file system, RAM, Visual Studio 2026 with C++ and MFC/ATL, Windows 11 SDK
-   10.0.28000 with Debugging Tools, Python 3.11+ as `python3` with `httplib2` and `clang`, Git, 7-Zip, long paths.
-   Changes nothing.
-2. **Install what is missing**: asks before each step. Git, 7-Zip, Python and the Python modules come from winget/pip,
-   long paths are switched on in the registry. Visual Studio and the SDK are installed by hand (the script says what to tick).
-3. **Build**: clones ungoogled-chromium-windows, checks out its newest release tag, optionally adds a Defender
-   exclusion for the build folder (much faster build), keeps the PC awake, runs `build.py` and `package.py` in the
-   Visual Studio environment and writes a report (time, disk used, output files, last log lines) to `logs\`.
-4. **Clean up a failed build**: deletes everything in `build\` except `download_cache`, as the upstream README says,
-   and can remove the Defender exclusion.
-
-Requirements (Google, Windows build docs): at least 100 GB free on NTFS, 8 GB RAM (more than 16 GB recommended),
-Windows 10 or newer. The script asks for 120 GB to leave room for the packaged output.
+Upstream build notes: [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md).
 
 ## Files
 
 | Path | What |
 |---|---|
-| `tools/floppa_browser_build.bat` | the build script (green, versioned, self-updating) |
+| `.github/workflows/build-x64.yml` | the cloud build (manual start) |
+| `.github/workflows/reusable-build.yml`, `.github/actions/` | the chained stages, from ungoogled-chromium-windows |
+| `build.py`, `package.py`, `flags.windows.gn`, `patches/`, `ungoogled-chromium/` | ungoogled-chromium-windows at 159.0.8154.58-1.1 |
 | `docs/PLAN.md` | the plan: what makes it "Floppa", in which order |
 | `research/requirements.md` | build requirements with sources and dates |
+
+## License
+
+Built on ungoogled-chromium and ungoogled-chromium-windows (BSD-3-Clause, see LICENSE) and Chromium (BSD-3-Clause).
