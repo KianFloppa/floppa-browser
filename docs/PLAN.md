@@ -23,8 +23,9 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
   Web Store's own "Add to Chrome" button. Plan: ship the open-source chromium-web-store helper extension
   (github.com/NeverDecaf/chromium-web-store), which brings back an install button and update checks. Verify in the cloud test
 - Default settings: ungoogled already turns off background apps, preloading, search suggestions, third-party cookies,
-  payment checks and Google's error pages (ungoogled-chromium/docs/default_settings.md). Still worth adding from
-  Floppa Chrome: Memory Saver, background tab freezing, the 4 GB RAM limit (later, after the first build works)
+  payment checks and Google's error pages (ungoogled-chromium/docs/default_settings.md). Memory Saver on by
+  default (done in code 2026-12-13). Background tab freezing is already on by default in Chromium 159.
+  Maybe later: a RAM limit like Floppa Chrome's
 - Still to do: own New Tab page, Floppa green theme colors
 - CPU tuning, the way Thorium does it (BSD-3 licensed, compatible): Thorium adds a GN argument
   `thorium_x86_profile` through `other/thorium-build-config-and-simd.patch` (637 lines, touches
