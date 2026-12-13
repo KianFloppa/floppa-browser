@@ -245,6 +245,11 @@ def main():
             None
         )
 
+        # Floppa layer: branding, install folder, UI names, icons (floppa/apply.py)
+        sys.path.insert(0, str(_ROOT_DIR / 'floppa'))
+        import apply as floppa_apply
+        floppa_apply.apply(source_tree)
+
     # Check if rust-toolchain folder has been populated
     HOST_CPU_IS_64BIT = sys.maxsize > 2**32
     RUST_DIR_DST = source_tree / 'third_party' / 'rust-toolchain'

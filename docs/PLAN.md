@@ -12,7 +12,12 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
 - Goal: it builds and runs, and we know how many stages and hours a cloud build needs
 
 ## Phase 2: Floppa
-- Branding: name, icon, colors (Floppa green), own New Tab page
+- Branding (done in code 2026-12-13, `floppa/apply.py`, runs in `build.py` right after the ungoogled patches):
+  name "Floppa Browser" and company "KianFloppa" in BRANDING, own install and profile folder
+  (`%LOCALAPPDATA%\Floppa Browser`), 775 product names in the UI texts, 14 icons (`floppa/make_icons.py`).
+  Tested against the real Chromium 159.0.8154.58 files; every replacement checks the old text is there,
+  so a Chromium update that moves something stops the build with a clear message
+- Still to do: own New Tab page, Floppa green theme colors
 - CPU tuning, the way Thorium does it (BSD-3 licensed, compatible): Thorium adds a GN argument
   `thorium_x86_profile` through `other/thorium-build-config-and-simd.patch` (637 lines, touches
   `build/config/BUILDCONFIG.gn`, `build/config/compiler/BUILD.gn`, `compiler_cpu_abi.gn`, `compiler_opt.gni`,
