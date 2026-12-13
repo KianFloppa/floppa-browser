@@ -170,7 +170,7 @@ def apply(src):
     extension_installs(src)
     memory_saver(src)
     print(f"Floppa layer applied: branding, install folder '{NAME}', {n_strings} names in UI texts, {n_icons} icons, "
-          "extension installs prompt by default, Memory Saver on")
+          "extension installs prompt by default, Memory Saver on", flush=True)
 
 
 if __name__ == "__main__":
