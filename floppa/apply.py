@@ -18,6 +18,8 @@ Changes (checked against Chromium 159.0.8154.58):
      add-flag-to-configure-extension-downloading.patch). Extensions from the Chrome Web Store or a .crx file then
      install with Chromium's normal install prompt instead of being blocked. chrome://flags can still switch it to
      "Download as regular file".
+  6. Memory Saver on by default (components/performance_manager/user_tuning/prefs.cc). Background tab freezing is
+     already on by default in Chromium 159 (kTabFreezingEnabled = true), so it needs no change.
 """
 import re
 import shutil
@@ -148,6 +150,17 @@ def extension_installs(src: Path):
     _replace(src / "chrome/browser/extensions/extension_management.cc", OLD_EXT, NEW_EXT)
 
 
+OLD_MS = """  registry->RegisterIntegerPref(
+      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kDisabled));"""
+NEW_MS = """  // Floppa Browser: Memory Saver on by default (inactive tabs free their memory, good while gaming)
+  registry->RegisterIntegerPref(
+      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kEnabled));"""
+
+
+def memory_saver(src: Path):
+    _replace(src / "components/performance_manager/user_tuning/prefs.cc", OLD_MS, NEW_MS)
+
+
 def apply(src):
     src = Path(src)
     branding(src)
@@ -155,8 +168,9 @@ def apply(src):
     n_strings = strings(src)
     n_icons = icons(src)
     extension_installs(src)
+    memory_saver(src)
     print(f"Floppa layer applied: branding, install folder '{NAME}', {n_strings} names in UI texts, {n_icons} icons, "
-          "extension installs prompt by default")
+          "extension installs prompt by default, Memory Saver on")
 
 
 if __name__ == "__main__":
