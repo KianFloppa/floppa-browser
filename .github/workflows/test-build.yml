@@ -1,0 +1,83 @@
+name: Test a Floppa Browser build (Windows x64)
+# Tests a finished build on GitHub's Windows servers, never on the owner's PC:
+# downloads the "chromium" artifact of a finished build run, starts the browser headless,
+# takes screenshots of chrome://version and a few real sites, and keeps the build files for 30 days
+# (the build run itself only keeps them for 4).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID of the finished 'Build Floppa Browser' run"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test:
+    runs-on: windows-2022
+    steps:
+      - name: Download the build
+        uses: actions/download-artifact@v4
+        with:
+          name: chromium
+          path: dist
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Unpack
+        shell: pwsh
+        run: |
+          Get-ChildItem dist | Format-Table Name, Length
+          $zip = Get-ChildItem dist -Filter '*_windows_*.zip' | Select-Object -First 1
+          if (-not $zip) { throw 'No zip in the build artifact' }
+          Expand-Archive $zip.FullName -DestinationPath browser
+          $exe = Get-ChildItem browser -Recurse -Filter chrome.exe | Select-Object -First 1
+          if (-not $exe) { throw 'chrome.exe not found in the zip' }
+          "EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & $exe.FullName --version
+
+      - name: Start it and take screenshots
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory shots | Out-Null
+          $pages = [ordered]@{
+            'version'   = 'chrome://version'
+            'gpu'       = 'chrome://gpu'
+            'youtube'   = 'https://www.youtube.com/'
+            'github'    = 'https://github.com/KianFloppa/floppa-browser'
+            'floppachrome' = 'https://floppachrome.pages.dev/'
+            'html5test' = 'https://html5test.co/'
+          }
+          $failed = 0
+          foreach ($name in $pages.Keys) {
+            $out = Join-Path (Resolve-Path shots) "$name.png"
+            $p = Start-Process -FilePath $env:EXE -PassThru -Wait -NoNewWindow -ArgumentList @(
+              '--headless=new', '--disable-gpu-sandbox', '--no-first-run', '--window-size=1366,900',
+              '--virtual-time-budget=8000', "--user-data-dir=$env:RUNNER_TEMP\profile-$name",
+              "--screenshot=$out", $pages[$name])
+            if ((Test-Path $out) -and (Get-Item $out).Length -gt 1000) {
+              Write-Host "OK   $name ($((Get-Item $out).Length) bytes)"
+            } else {
+              Write-Host "FAIL $name (exit $($p.ExitCode))"
+              $failed++
+            }
+          }
+          if ($failed -gt 0) { throw "$failed page(s) failed" }
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 30
+
+      - name: Keep the build for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: floppa-browser-windows-x64
+          path: dist
+          retention-days: 30
+          compression-level: 0
