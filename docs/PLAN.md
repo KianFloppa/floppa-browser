@@ -17,6 +17,14 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
   (`%LOCALAPPDATA%\Floppa Browser`), 775 product names in the UI texts, 14 icons (`floppa/make_icons.py`).
   Tested against the real Chromium 159.0.8154.58 files; every replacement checks the old text is there,
   so a Chromium update that moves something stops the build with a clear message
+- Extension installs (done in code 2026-12-13): ungoogled's "always prompt for install" is the default, so .crx files
+  from the Web Store or GitHub install with the normal prompt instead of being blocked
+- Web Store button: ungoogled's domain substitution rewrites Google domains in the source, which very likely breaks the
+  Web Store's own "Add to Chrome" button. Plan: ship the open-source chromium-web-store helper extension
+  (github.com/NeverDecaf/chromium-web-store), which brings back an install button and update checks. Verify in the cloud test
+- Default settings: ungoogled already turns off background apps, preloading, search suggestions, third-party cookies,
+  payment checks and Google's error pages (ungoogled-chromium/docs/default_settings.md). Still worth adding from
+  Floppa Chrome: Memory Saver, background tab freezing, the 4 GB RAM limit (later, after the first build works)
 - Still to do: own New Tab page, Floppa green theme colors
 - CPU tuning, the way Thorium does it (BSD-3 licensed, compatible): Thorium adds a GN argument
   `thorium_x86_profile` through `other/thorium-build-config-and-simd.patch` (637 lines, touches

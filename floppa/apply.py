@@ -13,6 +13,11 @@ Changes (checked against Chromium 159.0.8154.58):
      becomes "Floppa Browser"
      ("Chromium Authors", "Chromium project", "Chromium OS" and URLs stay as they are)
   4. icons from floppa/branding/ over Chromium's
+  5. extension installs: ungoogled-chromium's "--extension-mime-request-handling=always-prompt-for-install" becomes
+     the default (chrome/browser/extensions/extension_management.cc, code added by ungoogled's
+     add-flag-to-configure-extension-downloading.patch). Extensions from the Chrome Web Store or a .crx file then
+     install with Chromium's normal install prompt instead of being blocked. chrome://flags can still switch it to
+     "Download as regular file".
 """
 import re
 import shutil
@@ -126,13 +131,32 @@ def icons(src: Path):
     return n
 
 
+OLD_EXT = """  if (command_line.HasSwitch("extension-mime-request-handling") &&
+      command_line.GetSwitchValueASCII("extension-mime-request-handling") ==
+      "always-prompt-for-install") {
+    return true;
+  }"""
+NEW_EXT = """  // Floppa Browser: prompt for install unless the user picked another option in chrome://flags
+  if (!command_line.HasSwitch("extension-mime-request-handling") ||
+      command_line.GetSwitchValueASCII("extension-mime-request-handling") ==
+      "always-prompt-for-install") {
+    return true;
+  }"""
+
+
+def extension_installs(src: Path):
+    _replace(src / "chrome/browser/extensions/extension_management.cc", OLD_EXT, NEW_EXT)
+
+
 def apply(src):
     src = Path(src)
     branding(src)
     install_modes(src)
     n_strings = strings(src)
     n_icons = icons(src)
-    print(f"Floppa layer applied: branding, install folder '{NAME}', {n_strings} names in UI texts, {n_icons} icons")
+    extension_installs(src)
+    print(f"Floppa layer applied: branding, install folder '{NAME}', {n_strings} names in UI texts, {n_icons} icons, "
+          "extension installs prompt by default")
 
 
 if __name__ == "__main__":
