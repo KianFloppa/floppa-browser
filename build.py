@@ -371,7 +371,9 @@ def main():
 
     # Run ninja
     if args.ci:
-        _run_build_process_timeout(*ninja_commandline, timeout=4.5*60*60)
+        # Floppa: 3.5 h (not 4.5) so packing and uploading the build folder always fits in GitHub's 6 h job limit;
+        # on 2026-12-15 stage 5 of a build ran out of time while uploading and the saved progress was lost
+        _run_build_process_timeout(*ninja_commandline, timeout=3.5*60*60)
         # package
         os.chdir(_ROOT_DIR)
         subprocess.run([sys.executable, 'package.py', '--cpu-arch', '32bit' if args.x86 else 'arm' if args.arm else '64bit'])
