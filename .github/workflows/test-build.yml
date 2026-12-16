@@ -17,6 +17,7 @@ permissions:
 jobs:
   test:
     runs-on: windows-2022
+    timeout-minutes: 60
     steps:
       - name: Download the build
         uses: actions/download-artifact@v4
@@ -53,10 +54,15 @@ jobs:
           $failed = 0
           foreach ($name in $pages.Keys) {
             $out = Join-Path (Resolve-Path shots) "$name.png"
-            $p = Start-Process -FilePath $env:EXE -PassThru -Wait -NoNewWindow -ArgumentList @(
+            $p = Start-Process -FilePath $env:EXE -PassThru -NoNewWindow -ArgumentList @(
               '--headless=new', '--disable-gpu-sandbox', '--no-first-run', '--window-size=1366,900',
               '--virtual-time-budget=8000', "--user-data-dir=$env:RUNNER_TEMP\profile-$name",
               "--screenshot=$out", $pages[$name])
+            # a page that never settles must not hang the whole test (on 2026-12-16 one ran 27 min)
+            if (-not $p.WaitForExit(120000)) {
+              Write-Host "TIMEOUT $name (no result after 2 min, stopped)"
+              & taskkill /F /T /PID $p.Id | Out-Null
+            }
             if ((Test-Path $out) -and (Get-Item $out).Length -gt 1000) {
               Write-Host "OK   $name ($((Get-Item $out).Length) bytes)"
             } else {
@@ -75,6 +81,7 @@ jobs:
           retention-days: 30
 
       - name: Keep the build for 30 days
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: floppa-browser-windows-x64
