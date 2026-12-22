@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "chromium": "159.0.8154.58",
+  "sha256": "739934e8dda8e1c225e8ea165fb07acd2634ddc651a4cc7071d99809935cf060",
+  "url": "https://github.com/KianFloppa/floppa-browser/releases/download/v1.0.0/FloppaBrowserSetup.exe",
+  "notes": "First version, with adblocker and automatic updates.",
+  "date": "2026-12-22"
+}

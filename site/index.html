@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Floppa Browser: a private, fast Chromium browser</title>
-<meta name="description" content="Floppa Browser is a free, open-source Chromium browser for Windows built on ungoogled-chromium: Google's background calls removed from the source, its own icon and install folder, and extensions that install with a normal prompt.">
+<meta name="description" content="Floppa Browser is a free, open-source Chromium browser for Windows built on ungoogled-chromium: Google's background calls removed from the source, an adblocker included, automatic updates and extensions from the Chrome Web Store.">
 <meta name="msvalidate.01" content="9A0A752A0233CA00ADC194C65C154B3F">
 <link rel="canonical" href="https://floppabrowser.pages.dev/">
 <meta property="og:type" content="website">
@@ -21,7 +21,7 @@
 <section class="hero">
 <h1>A Chromium browser <span>without Google inside</span></h1>
 <p class="lead">Floppa Browser is built on ungoogled-chromium: the same engine as Google Chrome, so every site works, but with Google's background connections removed from the source code instead of just switched off. It has its own icon and install folder, so it never mixes with Chrome, and extensions install with a normal prompt.</p>
-<p class="status"><b>Status:</b> the first version is being built and tested. The download appears here once it passes the tests.</p>
+<p class="status"><b>Status:</b> version 1.0.1 with the newest Chromium security fixes is being built. The download appears here once it passes the tests.</p>
 <p><a class="dl off" href="https://github.com/KianFloppa/floppa-browser/releases">Download coming soon</a></p>
 <p class="meta">Windows 10 and 11, 64-bit &middot; free and open source &middot; built in the open on <a href="https://github.com/KianFloppa/floppa-browser">GitHub</a></p>
 </section>
@@ -29,11 +29,13 @@
 <section>
 <h2>What's different from Google Chrome</h2>
 <ul class="list">
+<li><b>Adblocker included</b><p>uBlock Origin Lite is on from the first start and blocks ads and trackers. You can turn it off or remove it like any extension.</p></li>
+<li><b>Updates by itself</b><p>It checks for a new version every 30 minutes and installs it while the browser is closed. It never closes your browser.</p></li>
 <li><b>No Google background traffic</b><p>Usage reports, field trials, Safe Browsing lookups and other Google connections are removed or turned off in the source code by ungoogled-chromium.</p></li>
 <li><b>Private defaults</b><p>No search suggestions while typing, no page preloading, third-party cookies blocked, no background apps after closing, no payment-method checks by sites.</p></li>
 <li><b>Its own browser</b><p>Floppa Browser name and icon, its own install and profile folder. It doesn't touch your Chrome or its settings.</p></li>
 <li><b>Made for gaming PCs</b><p>Memory Saver is on from the start, so tabs you aren't using free their memory, and background tabs freeze instead of using CPU while you play.</p></li>
-<li><b>Extensions install</b><p>Extensions from .crx files install with Chromium's normal "Add extension" prompt.</p></li>
+<li><b>Extensions install</b><p>Add extensions straight from the Chrome Web Store, with the normal "Add extension" prompt.</p></li>
 </ul>
 </section>
 
@@ -43,7 +45,7 @@
 <li><b>Signing in to Google websites works</b><p>YouTube, Gmail, Google Drive and other sites work and let you sign in as usual.</p></li>
 <li><b>No Chrome sync</b><p>Google doesn't allow Chrome's bookmark and password sync in other Chromium browsers. Import your bookmarks and passwords from Chrome once, or use a password manager extension.</p></li>
 <li><b>Netflix and similar sites</b><p>Protected video (Widevine) is licensed by Google and may not work or only in lower quality. Keep Chrome for those.</p></li>
-<li><b>Updates</b><p>Every new Chromium version needs a new Floppa Browser build. Until automatic updates are added, get new versions from this page.</p></li>
+<li><b>Updates</b><p>Every new Chromium version needs a new Floppa Browser build, which takes a day or two, so security fixes arrive a little later than in Google Chrome.</p></li>
 </ul>
 </section>
 
