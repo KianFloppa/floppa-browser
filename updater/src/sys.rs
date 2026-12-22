@@ -106,6 +106,7 @@ pub fn delete_key() {
     unsafe {
         RegDeleteTreeW(HKEY_CURRENT_USER, w(KEY).as_ptr());
         RegDeleteTreeW(HKEY_CURRENT_USER, w(r"Software\Classes\floppabrowser-import").as_ptr());
+        RegDeleteTreeW(HKEY_CURRENT_USER, w(r"Software\Classes\floppabrowser-update").as_ptr());
     }
 }
 

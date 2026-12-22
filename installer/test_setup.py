@@ -193,11 +193,21 @@ check("normal image loads", ok == "loaded", ok)
 
 # 4. pages
 for name, url in (("2_youtube", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"), ("3_webstore", f"https://chromewebstore.google.com/detail/dark-reader/eimadpbcbfnmbkopoojfekhnkhdbieeh"),
-                  ("4_extensions", "chrome://extensions/"), ("5_version", "chrome://version/"), ("6_settings_search", "chrome://settings/search")):
+                  ("4_extensions", "chrome://extensions/"), ("5_about", "chrome://settings/help"), ("6_settings_search", "chrome://settings/search")):
     t2 = Tab(url)
     get_ = urllib.request.urlopen(f"http://127.0.0.1:9333/json/activate/{t2.id}", timeout=10).read()
     time.sleep(12)
     shot(name)
+    if name == "5_about":
+        find = "(()=>{const f=r=>{for(const e of r.querySelectorAll('*')){if(e.id==='ID')return e;if(e.shadowRoot){const x=f(e.shadowRoot);if(x)return x}}};return f(document)})()"
+        v = t2.js(find.replace("ID", "floppaVersion") + "?.innerText")
+        check("about page shows our version", v == f"Floppa Browser {VERSION}", v)
+        t2.js(find.replace("ID", "floppaUpdate") + ".click()")
+        time.sleep(6)
+        shot("5_about_check")
+        titles = subprocess.run(["powershell", "-c", "Get-Process FloppaUpdate | % MainWindowTitle"], capture_output=True, text=True).stdout
+        check("about page checks for updates", "Floppa Browser" in titles, repr(titles))
+        subprocess.run(["powershell", "-c", "Get-Process FloppaUpdate | ? MainWindowTitle | Stop-Process -Force"])
     if name == "2_youtube":
         t2.js("document.querySelector('video')?.play().catch(()=>0)")
         time.sleep(5)
@@ -231,7 +241,7 @@ check("new tab page", info == '["rgb(0, 0, 0)","Search DuckDuckGo or type a URL"
 nt.js("document.querySelector('#import').click()")
 time.sleep(4)
 shot("9_import_link")
-subprocess.run(["powershell", "-c", "(New-Object -ComObject WScript.Shell).SendKeys('{ESC}')"])
+subprocess.run(["powershell", "-c", "Get-Process FloppaUpdate | ? MainWindowTitle | Stop-Process -Force"])
 nt.js("(()=>{const q=document.querySelector('#q');q.value='floppa test';q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))})()")
 time.sleep(6)
 check("new tab search", any("duckduckgo.com/?q=floppa%20test" in x["url"] or "duckduckgo.com/?q=floppa+test" in x["url"] for x in get("/json")))

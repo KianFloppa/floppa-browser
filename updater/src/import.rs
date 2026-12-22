@@ -257,11 +257,24 @@ pub fn new_look() {
     }
     let file = profile(&floppa_dir()).join("Preferences");
     let Some(mut p) = json_file(&file) else { return };
-    if restyle(&mut p) {
+    let restyled = restyle(&mut p);
+    if allow_own_links(&mut p) || restyled {
         if let Ok(b) = serde_json::to_vec(&p) {
             let _ = std::fs::write(file, b);
         }
     }
+}
+
+/// "Import from Chrome" on the new tab page and "Check for updates" in the settings start this program right away,
+/// without the browser asking first. Only for exactly these two pages of our own.
+fn allow_own_links(p: &mut Value) -> bool {
+    let mut changed = false;
+    for (page, link) in [("chrome://new-tab-page-third-party", "floppabrowser-import"), ("chrome://settings", "floppabrowser-update")] {
+        let v = &mut p["protocol_handler"]["allowed_origin_protocol_pairs"][page][link];
+        changed |= *v != true;
+        *v = json!(true);
+    }
+    changed
 }
 
 fn restyle(p: &mut Value) -> bool {
@@ -308,6 +321,16 @@ mod tests {
         let twice = merge(Some(once), c);
         assert_eq!(total(&twice), 3);
         assert_eq!(children(&twice, "bookmark_bar")[0]["name"], "mine");
+    }
+
+    #[test]
+    fn own_links() {
+        let mut p = json!({"protocol_handler": {"allowed_origin_protocol_pairs": {"https://a.b": {"x": true}}}});
+        assert!(allow_own_links(&mut p));
+        assert!(!allow_own_links(&mut p));
+        let pairs = &p["protocol_handler"]["allowed_origin_protocol_pairs"];
+        assert_eq!(pairs["https://a.b"]["x"], true);
+        assert_eq!(pairs["chrome://settings"], json!({"floppabrowser-update": true}));
     }
 
     #[test]

@@ -87,6 +87,12 @@ Section
   WriteRegStr HKCU "${PROTO}" "URL Protocol" ""
   WriteRegStr HKCU "${PROTO}\shell\open\command" "" '"${UPD}\FloppaUpdate.exe" --import'
 
+  ; "Check for updates" in Settings > About
+  !define PROTO2 "Software\Classes\floppabrowser-update"
+  WriteRegStr HKCU "${PROTO2}" "" "Floppa Browser Updates"
+  WriteRegStr HKCU "${PROTO2}" "URL Protocol" ""
+  WriteRegStr HKCU "${PROTO2}\shell\open\command" "" '"${UPD}\FloppaUpdate.exe"'
+
   ; 1.0.0 had a green theme; profiles that still have exactly that one get the current look
   ExecWait '"${UPD}\FloppaUpdate.exe" --new-look'
 

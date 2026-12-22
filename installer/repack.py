@@ -11,9 +11,11 @@ None of this needs the 30-hour source build, so looks can change in minutes:
 
 repack.py <mini_installer.exe in> <mini_installer.exe out> <work folder>
 """
+import base64
 import ctypes
 import gzip
 import io
+import re
 import shutil
 import struct
 import subprocess
@@ -123,18 +125,32 @@ def app_icon(exe, name):
     print(f"icon: {exe.name}, {n} sizes")
 
 
-def is_old_logo(data):
-    """the green ring icon of the first builds"""
+def square_png(data):
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         return None
     im = Image.open(io.BytesIO(data)).convert("RGBA")
+    return im if im.width == im.height else None
+
+
+def alike(a, b):
+    """same picture, maybe in another size"""
+    small = [x.resize((16, 16), Image.LANCZOS).tobytes() for x in (a, b)]
+    return sum(abs(p - q) for p, q in zip(*small)) / len(small[0]) < 14
+
+
+def our_logo(size):
+    return ROOT / f"floppa/branding/product_logo_{size}.png"
+
+
+def is_logo(im):
+    """the green ring icon of the first builds, or our current one"""
     raw = im.resize((32, 32)).tobytes()
     green = sum(1 for i in range(0, len(raw), 4) if raw[i + 3] > 200 and raw[i + 1] > 180 and raw[i] < 60 and raw[i + 2] < 140)
-    return im.width if im.width == im.height and green > 150 else None
+    return green > 150 or alike(im, Image.open(our_logo(256)).convert("RGBA"))
 
 
 def edit_pak(path, change):
-    """change(bytes) -> new bytes or None, for every resource of a version 5 .pak file"""
+    """change(id, bytes) -> new bytes or None, for every resource of a version 5 .pak file"""
     d = path.read_bytes()
     version, enc, n, aliases = struct.unpack("<IIHH", d[:12])
     if version != 5:
@@ -144,7 +160,7 @@ def edit_pak(path, change):
     blobs, changed = [], 0
     for i in range(n):
         b = d[index[i][1]:index[i + 1][1]]
-        new = change(b)
+        new = change(index[i][0], b)
         changed += new is not None
         blobs.append(b if new is None else new)
     pos = 12 + (n + 1) * 6 + len(tail)
@@ -157,33 +173,98 @@ def edit_pak(path, change):
     return changed
 
 
+# a planet with its ring as one-color symbol, for the places that show Chromium's
+RING = "M1 10a9 3 0 1 0 18 0a9 3 0 1 0-18 0zM2.7 10a7.3 1.5 0 1 1 14.6 0a7.3 1.5 0 1 1-14.6 0z"
+SYMBOL = f'<circle cx="10" cy="10" r="5.2"></circle><path fill-rule="evenodd" transform="rotate(-22 10 10)" d="{RING}"></path>'
+SYMBOL_SVG = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="#fff">{SYMBOL}</svg>'.encode()
+PRODUCT_SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><image width="256" height="256" href="data:image/png;base64,' + base64.b64encode((ROOT / "floppa/branding/product_logo_256.png").read_bytes()) + b'"/></svg>'
+ABOUT_OLD = b'<div class="secondary">$i18n{aboutBrowserVersion}</div>'
+ABOUT_ROW = re.compile(rb'(<div class="flex cr-padded-text">\s*)' + re.escape(ABOUT_OLD) + rb'(\s*</div>)')
+
+
+def about(version):
+    """Settings > About: our own version, and a button that starts the update check (updater/)"""
+    return (rb'\1<div id="floppaVersion">Floppa Browser ' + version + rb'</div><div class="secondary">Based on Chromium: $i18n{aboutBrowserVersion}</div>\2'
+            rb"""<cr-button id="floppaUpdate" @click="${()=>{window.location.href='floppabrowser-update:check'}}">Check for updates</cr-button>""")
+
+
 def look(version_dir):
     html = (ROOT / "floppa/ntp/new_tab_page_third_party.html").read_bytes()
     script = (ROOT / "floppa/ntp/floppa_ntp.js").read_bytes()
-    seen = {"html": 0, "js": 0}
+    version = (ROOT / "floppa/VERSION").read_text().strip().encode()
+    seen = {"new tab html": 0, "new tab script": 0, "about page": 0, "symbols": 0, "header logo": 0, "product logo": 0}
+    logos, old_blue = set(), []
 
-    def change(b):
-        size = is_old_logo(b)
-        if size:
-            return (ROOT / f"floppa/branding/product_logo_{size}.png").read_bytes()
-        if b[:3] == b"\x1f\x8b\x08" and len(b) < 4000:
-            text = gzip.decompress(b)
-            if b"<cr-most-visited></cr-most-visited>" in text and b"new_tab_page_third_party.js" in text:
-                seen["html"] += 1
-                return gzip.compress(html, 9, mtime=0)
-            if b'querySelector("cr-most-visited")' in text and b"callbackRouter.setTheme" in text:
-                seen["js"] += 1
-                return gzip.compress(text + b"\n" + script, 9, mtime=0)
-        return None
-    for name in ("resources.pak", "chrome_100_percent.pak", "chrome_200_percent.pak"):
-        print(f"{name}: {edit_pak(version_dir / name, change)} changed")
-    if seen != {"html": 1, "js": 1}:
-        raise SystemExit(f"new tab page not found once: {seen}")
+    def pictures_100(rid, b):
+        im = square_png(b)
+        if im and is_logo(im):
+            logos.add(rid)
+            return our_logo(im.width).read_bytes()
+
+    def find_blue(rid, b):
+        # for scaled screens ungoogled/Chromium keeps an own set with the blue Chromium logo
+        im = square_png(b)
+        if im and rid in logos:
+            old_blue.append(im)
+
+    def pictures(rid, b):
+        im = square_png(b)
+        if im and im.width in (16, 24, 32, 48, 64, 128, 256) and (rid in logos or any(alike(im, o) for o in old_blue)):
+            return our_logo(im.width).read_bytes()
+
+    def pages(rid, b):
+        packed = b[:3] == b"\x1f\x8b\x08"
+        text = new = gzip.decompress(b) if packed else b
+        if text[:8] == b"\x89PNG\r\n\x1a\n":
+            return pictures_100(rid, b)
+        if b"<cr-most-visited></cr-most-visited>" in text and b"new_tab_page_third_party.js" in text:
+            seen["new tab html"] += 1
+            new = html
+        elif b'querySelector("cr-most-visited")' in text and b"callbackRouter.setTheme" in text:
+            seen["new tab script"] += 1
+            new = text + b"\n" + script
+        else:
+            if ABOUT_OLD in text:
+                new, n = ABOUT_ROW.subn(about(version), new)
+                seen["about page"] += n
+            if b'<g id="chrome-product"' in new:
+                new, n = re.subn(rb'<g id="chrome-product"[^>]*>.*?</g>', b'<g id="chrome-product">' + SYMBOL.encode() + b"</g>", new, flags=re.S)
+                seen["symbols"] += n
+            if text[:5] == b"<svg " and b"M5.225 10.265A6.996" in text:  # chrome_logo_dark.svg
+                seen["header logo"] += 1
+                new = SYMBOL_SVG
+            elif text[:5] == b"<svg " and b"M128 191.995c35.346" in text:  # product_logo.svg
+                seen["product logo"] += 1
+                new = PRODUCT_SVG
+        if new == text:
+            return None
+        return gzip.compress(new, 9, mtime=0) if packed else new
+
+    print("chrome_100_percent.pak:", edit_pak(version_dir / "chrome_100_percent.pak", pictures_100))
+    edit_pak(version_dir / "chrome_200_percent.pak", find_blue)
+    print("chrome_200_percent.pak:", edit_pak(version_dir / "chrome_200_percent.pak", pictures))
+    edit_pak(version_dir / "chrome_100_percent.pak", pictures)
+    print("resources.pak:", edit_pak(version_dir / "resources.pak", pages), seen)
+    if not old_blue or not all(seen.values()) or any(seen[k] != 1 for k in ("new tab html", "new tab script", "about page")):
+        raise SystemExit(f"a place to change was not found: {seen}, logos for scaled screens {len(old_blue)}")
+    names = sum(edit_pak(p, product_name) for p in (version_dir / "Locales").glob("*.pak"))
+    print("messages that said Chromium:", names)
     for logo in version_dir.rglob("*Logo.png"):
         ours = ROOT / "floppa/branding" / logo.name
         if ours.exists():
             shutil.copyfile(ours, logo)
             print("tile:", logo.name)
+
+
+CHROMIUM = re.compile(rb"(?<![\w./-])Chromium(?![\w-]|\.\w| Authors| OS|OS)")
+
+
+def product_name(_rid, b):
+    """"Chromium didn't shut down correctly" and the like. Texts about the Chromium project keep its name."""
+    if b"Chromium" not in b or any(x in b for x in (b">Chromium<", b"Authors", b"project", b"open source", b"developers")):
+        return None
+    new = CHROMIUM.sub(b"Floppa Browser", b)
+    return new if new != b else None
 
 
 FIRST_RUN = b"\0chrome://ungoogled-first-run\0"
