@@ -1,9 +1,9 @@
 [package]
 name = "floppa-update"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "BSD-3-Clause"
-description = "Automatic updates for Floppa Browser"
+description = "Automatic updates and import from Chrome for Floppa Browser"
 
 [[bin]]
 name = "FloppaUpdate"
@@ -17,7 +17,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ureq = { version = "2", default-features = false, features = ["tls"] }
 sha2 = "0.10"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_Security"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_Security", "Win32_UI_Controls"] }
 
 [profile.release]
 opt-level = "s"

@@ -6,40 +6,26 @@ import cairocffi as cairo
 from PIL import Image
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "branding")
-GREEN = (0, 220/255, 90/255)
-DARK = (0x1a/255, 0x1d/255, 0x21/255)
-
-
-def shield(c, cx, cy, s):
-    top = cy - 380*s
-    c.move_to(cx, top)
-    c.curve_to(cx+150*s, top+70*s, cx+260*s, top+80*s, cx+330*s, top+80*s)
-    c.curve_to(cx+330*s, top+430*s, cx+250*s, top+640*s, cx, top+760*s)
-    c.curve_to(cx-250*s, top+640*s, cx-330*s, top+430*s, cx-330*s, top+80*s)
-    c.curve_to(cx-260*s, top+80*s, cx-150*s, top+70*s, cx, top)
-    c.close_path()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import icon_options  # noqa: E402
 
 
 def draw(size, mono=False):
+    """the planet, option 5A of icon_options.py, picked 2026-12-22"""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
     c = cairo.Context(surf)
-    c.scale(size/1024, size/1024)
-    fg = (1, 1, 1) if mono else GREEN
-    # green ring
-    c.arc(512, 512, 500, 0, 2*math.pi); c.set_source_rgb(*fg); c.fill()
-    if not mono:
-        c.arc(512, 512, 410, 0, 2*math.pi); c.set_source_rgb(*DARK); c.fill()
-        # speed lines on the left, the shield on the right
-        shield(c, 560, 540, 0.62); c.set_source_rgb(*GREEN); c.fill()
-        c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(46)
-        for y, x0 in ((420, 200), (520, 160), (620, 200)):
-            c.move_to(x0, y); c.line_to(x0+130, y)
-        c.stroke()
-    else:
+    c.scale(size/256, size/256)
+    if mono:
+        c.set_source_rgb(1, 1, 1)
+        c.arc(128, 128, 70, 0, 2*math.pi); c.fill()
         c.set_operator(cairo.OPERATOR_CLEAR)
-        c.arc(512, 512, 410, 0, 2*math.pi); c.fill()
-        c.set_operator(cairo.OPERATOR_OVER)
-        shield(c, 512, 540, 0.62); c.set_source_rgb(*fg); c.fill()
+        icon_options.ell(c, 128, 128, 112, 30, -.38); c.set_line_width(44); c.stroke()
+        c.set_operator(cairo.OPERATOR_OVER); c.set_source_rgb(1, 1, 1)
+        icon_options.ell(c, 128, 128, 112, 30, -.38); c.set_line_width(20); c.stroke()
+    else:
+        c.set_line_join(cairo.LINE_JOIN_ROUND)
+        icon_options.rrect(c, 8, 8, 240, 240, 52); icon_options.fill(c, icon_options.DARK)
+        icon_options.p_a(c)
     return Image.frombuffer("RGBA", (size, size), bytes(surf.get_data()), "raw", "BGRA", 0, 1).copy()
 
 
@@ -65,7 +51,8 @@ def main():
     for s in (16, 24, 32, 48, 64, 128, 256):
         draw(s).save(os.path.join(OUT, f"product_logo_{s}.png"))
     draw(22, mono=True).save(os.path.join(OUT, "product_logo_22_mono.png"))
-    big.save(os.path.join(OUT, "chromium.ico"), sizes=[(16, 16), (32, 32), (48, 48), (256, 256)])
+    draw(256).save(os.path.join(OUT, "chromium.ico"), sizes=[(16, 16), (32, 32), (48, 48), (256, 256)],
+                   append_images=[draw(16), draw(32), draw(48)])
     # Windows start menu tiles: logo centered on transparent background like Chromium's
     for name, s, inner in (("Logo.png", 600, 300), ("SmallLogo.png", 176, 100)):
         t = Image.new("RGBA", (s, s), (0, 0, 0, 0))

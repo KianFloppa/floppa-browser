@@ -97,6 +97,52 @@ r = subprocess.run(["schtasks", "/Query", "/TN", "Floppa Browser Updates", "/V",
 check("update task exists", r.returncode == 0, r.stderr.strip())
 check("not in Google Chrome's key", reg(rf"Software\Google\Chrome\Extensions\{UBOL}", "path") is None)
 
+# 1b. import from a made-up Google Chrome profile
+G = LOCAL / "Google" / "Chrome" / "User Data"
+OURS = LOCAL / "Floppa Browser" / "User Data"
+prof = G / "Profile 2"
+ext = prof / "Extensions" / ("a" * 32) / "1.0_0"
+(ext / "_locales" / "en").mkdir(parents=True)
+(G / "Local State").write_text(json.dumps({"profile": {"last_used": "Profile 2"}}))
+(G / "Last Version").write_text("159.0.8154.113")
+link = {"type": "url", "url": "https://floppamining.com/", "date_added": "0", "id": "7"}
+tree = lambda n: {"version": 1, "checksum": "0", "roots": {"bookmark_bar": {"type": "folder", "id": "1", "name": "Bookmarks bar", "date_added": "0", "date_modified": "0", "children": [
+    dict(link, name=n), {"type": "folder", "name": n + " folder", "id": "8", "date_added": "0", "date_modified": "0", "children": [dict(link, name=n + " inside")]}]},
+    "other": {"type": "folder", "id": "2", "name": "Other", "date_added": "0", "date_modified": "0", "children": []}, "synced": {"type": "folder", "id": "3", "name": "Mobile", "date_added": "0", "date_modified": "0", "children": []}}}
+(prof / "Bookmarks").write_text(json.dumps(tree("Mining")))
+(prof / "AccountBookmarks").write_text(json.dumps(tree("Account")))
+(prof / "Preferences").write_text("{}")
+(prof / "Secure Preferences").write_text(json.dumps({"extensions": {"settings": {"a" * 32: {"location": 1, "from_webstore": True, "disable_reasons": [], "path": "a" * 32 + "\\1.0_0"}, UBOL: {"location": 1, "from_webstore": True, "path": "x"}}}}))
+(ext / "manifest.json").write_text(json.dumps({"name": "__MSG_n__", "default_locale": "en"}))
+(ext / "_locales" / "en" / "messages.json").write_text(json.dumps({"n": {"message": "My extension"}}))
+import sqlite3
+db = sqlite3.connect(prof / "History"); db.execute("create table t(x)"); db.commit(); db.close()
+report = Path(os.environ["RUNNER_TEMP"]) / "import.txt"
+os.environ["FLOPPA_IMPORT_TEST"] = str(report)
+updater("--first-start")
+time.sleep(12)
+del os.environ["FLOPPA_IMPORT_TEST"]
+text = report.read_text(encoding="utf-8") if report.exists() else ""
+check("import report", "4 bookmarks" in text and "History imported" in text and "My extension" in text and UBOL not in text, repr(text))
+shot("0_after_import")
+kill()
+b = json.loads((OURS / "Default" / "Bookmarks").read_text(encoding="utf-8"))["roots"]["bookmark_bar"]["children"]
+check("bookmarks arrived in the browser", [x["name"] for x in b] == ["Mining", "Mining folder", "Account", "Account folder"], str([x["name"] for x in b]))
+pr = json.loads((OURS / "Default" / "Preferences").read_text(encoding="utf-8"))
+check("first-start settings still apply", pr.get("bookmark_bar", {}).get("show_on_all_tabs") is True)
+# the dialog itself
+d = subprocess.Popen([str(UPD / "FloppaUpdate.exe"), "--import"])
+time.sleep(4)
+shot("0_import_dialog")
+d.kill()
+# a 1.0.0 profile loses its green theme
+pr["browser"]["theme"] = {"color_scheme2": 2, "user_color2": -16721574, "color_variant2": 1}
+pr.setdefault("extensions", {})["theme"] = {"id": "user_color_theme_id"}
+(OURS / "Default" / "Preferences").write_text(json.dumps(pr), encoding="utf-8")
+updater("--new-look")
+pr = json.loads((OURS / "Default" / "Preferences").read_text(encoding="utf-8"))
+check("green theme replaced", pr["browser"]["theme"] == {"color_scheme2": 2}, str(pr["browser"]["theme"]))
+
 # 2. first start
 v = start()
 print(v)
@@ -156,6 +202,21 @@ shot("7_search")
 urls = [x["url"] for x in get("/json")]
 check("address bar searches with DuckDuckGo", any("duckduckgo.com/?q=floppa" in u for u in urls), str(urls)[:400])
 
+# 5b. new tab page
+nt = Tab("chrome://newtab/")
+urllib.request.urlopen(f"http://127.0.0.1:9333/json/activate/{nt.id}", timeout=10).read()
+time.sleep(3)
+shot("8_newtab")
+info = nt.js("JSON.stringify([getComputedStyle(document.documentElement).backgroundColor, document.querySelector('#q')?.placeholder, document.querySelector('#engine')?.options.length])")
+check("new tab page", info == '["rgb(0, 0, 0)","Search DuckDuckGo or type a URL",5]', str(info))
+nt.js("document.querySelector('#import').click()")
+time.sleep(4)
+shot("9_import_link")
+subprocess.run(["powershell", "-c", "(New-Object -ComObject WScript.Shell).SendKeys('{ESC}')"])
+nt.js("(()=>{const q=document.querySelector('#q');q.value='floppa test';q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))})()")
+time.sleep(6)
+check("new tab search", any("duckduckgo.com/?q=floppa%20test" in x["url"] or "duckduckgo.com/?q=floppa+test" in x["url"] for x in get("/json")))
+
 # 6. updater leaves a running browser alone, then finds nothing to do
 fake = Path(os.environ["RUNNER_TEMP"]) / "v.json"
 fake.write_text(json.dumps({"version": VERSION, "sha256": "0" * 64, "url": "https://github.com/KianFloppa/floppa-browser/releases/download/x/x.exe"}))
@@ -177,6 +238,7 @@ if "--keep" not in sys.argv:
     check("browser removed", not CHROME.exists())
     updater("--background")
     time.sleep(8)
+    check("import link removed", reg(r"Software\Classes\floppabrowser-import", "URL Protocol") is None)
     check("updater removed itself", not UPD.exists() and reg(r"Software\FloppaBrowser", "Version") is None)
     check("update task removed", subprocess.run(["schtasks", "/Query", "/TN", "Floppa Browser Updates"], capture_output=True).returncode != 0)
 

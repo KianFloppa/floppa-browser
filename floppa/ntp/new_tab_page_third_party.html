@@ -1,0 +1,138 @@
+<!doctype html>
+<html dir="$i18n{textdirection}" lang="$i18n{language}"
+    $i18n{hascustombackground} $i18n{isdark} $i18n{webuiRoundedIconsAttribute}>
+  <head>
+    <meta charset="utf-8">
+    <title>$i18n{title}</title>
+    <style>
+      html {
+        background-attachment: fixed;
+        background-color: $i18n{colorBackground};
+        background-position: $i18n{backgroundPosition};
+        background-repeat: $i18n{backgroundTiling};
+        color: #202124;
+        height: 100%;
+      }
+      @media (prefers-color-scheme: dark) {
+        html { background-color: #000 !important; color: #fff; }
+      }
+      html[has-custom-background] {
+        background-image: image-set(
+            url(chrome://theme/IDR_THEME_NTP_BACKGROUND?$i18n{themeId}) 1x,
+            url(chrome://theme/IDR_THEME_NTP_BACKGROUND@2x?$i18n{themeId}) 2x);
+      }
+      body {
+        align-items: center;
+        display: flex;
+        flex-direction: column;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        height: 100vh;
+        margin: 0;
+        overflow: hidden;
+      }
+      cr-most-visited { display: none; }
+      #brand {
+        align-items: center;
+        display: flex;
+        font-size: 76px;
+        font-weight: 600;
+        gap: 22px;
+        letter-spacing: -2.5px;
+        line-height: 1;
+        margin: 24vh 0 44px;
+        user-select: none;
+      }
+      .halo { fill: #fff; }
+      @media (prefers-color-scheme: dark) { .halo { fill: #000; } }
+      #brand svg { height: 96px; width: 96px; }
+      #search {
+        align-items: center;
+        background: #fff;
+        border-radius: 28px;
+        box-sizing: border-box;
+        display: flex;
+        height: 54px;
+        padding: 0 10px 0 22px;
+        width: min(640px, calc(100vw - 48px));
+      }
+      @media (prefers-color-scheme: light) {
+        #search { box-shadow: 0 1px 6px rgba(32, 33, 36, .28); }
+      }
+      #search:focus-within { outline: 2px solid #e06c4c; outline-offset: 2px; }
+      #search svg { flex: none; height: 20px; width: 20px; }
+      #q {
+        background: none;
+        border: 0;
+        color: #202124;
+        flex: 1;
+        font: 400 17px 'Segoe UI', system-ui, sans-serif;
+        min-width: 0;
+        outline: 0;
+        padding: 0 14px;
+      }
+      #q::placeholder { color: #5f6368; }
+      #engine {
+        background: #f1f3f4;
+        border: 0;
+        border-radius: 18px;
+        color: #3c4043;
+        cursor: pointer;
+        font: 400 13px 'Segoe UI', system-ui, sans-serif;
+        height: 36px;
+        padding: 0 10px;
+      }
+      #import {
+        background: none;
+        border: 0;
+        bottom: 22px;
+        color: inherit;
+        cursor: pointer;
+        font: 400 14px 'Segoe UI', system-ui, sans-serif;
+        inset-inline-start: 24px;
+        opacity: .8;
+        padding: 6px;
+        position: fixed;
+        text-decoration: underline;
+      }
+      #import:hover { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="strings.m.js"></script>
+    <div id="brand">
+      <svg viewBox="22 48 212 160" aria-hidden="true">
+        <g fill="none" stroke="#e06c4c" stroke-width="17">
+          <ellipse cx="128" cy="128" rx="106" ry="27" transform="rotate(-21.8 128 128)"/>
+        </g>
+        <mask id="gap">
+          <rect width="256" height="256" fill="#fff"/>
+          <g transform="rotate(-21.8 128 128)">
+            <path d="M22 128a106 27 0 0 0 212 0" fill="none" stroke="#000" stroke-width="35"/>
+          </g>
+        </mask>
+        <circle cx="128" cy="128" r="75" class="halo" mask="url(#gap)"/>
+        <g mask="url(#gap)">
+          <circle cx="128" cy="128" r="66" fill="#faf3e6"/>
+          <g fill="#e6d9c2">
+            <circle cx="104" cy="96" r="13"/><circle cx="146" cy="84" r="8"/><circle cx="160" cy="108" r="6"/>
+          </g>
+        </g>
+        <g transform="rotate(-21.8 128 128)">
+          <path d="M22 128a106 27 0 0 0 212 0" fill="none" stroke="#e06c4c" stroke-width="17"/>
+        </g>
+      </svg>
+      <span>Floppa</span>
+    </div>
+    <div id="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#5f6368" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>
+      </svg>
+      <input id="q" type="text" autocomplete="off" spellcheck="false" aria-label="Search or type a URL">
+      <select id="engine" aria-label="Search engine"></select>
+    </div>
+    <button id="import">Import from Chrome</button>
+    <cr-most-visited></cr-most-visited>
+    <script type="module" src="new_tab_page_third_party.js"></script>
+    <link rel="stylesheet" href="chrome://resources/css/text_defaults_md.css">
+  </body>
+</html>

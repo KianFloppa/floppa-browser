@@ -76,6 +76,16 @@ Section
   File "${STAGE}\FloppaUpdate.exe"
   File "THIRD_PARTY.txt"
   CreateShortcut "$SMPROGRAMS\${TASK}.lnk" "${UPD}\FloppaUpdate.exe"
+  CreateShortcut "$SMPROGRAMS\Floppa Browser Import.lnk" "${UPD}\FloppaUpdate.exe" "--import"
+
+  ; "Import from Chrome" on the new tab page. Nothing from the link is passed on, it only opens the question.
+  !define PROTO "Software\Classes\floppabrowser-import"
+  WriteRegStr HKCU "${PROTO}" "" "Floppa Browser Import"
+  WriteRegStr HKCU "${PROTO}" "URL Protocol" ""
+  WriteRegStr HKCU "${PROTO}\shell\open\command" "" '"${UPD}\FloppaUpdate.exe" --import'
+
+  ; 1.0.0 had a green theme; profiles that still have exactly that one get the current look
+  ExecWait '"${UPD}\FloppaUpdate.exe" --new-look'
 
   ; check every 30 minutes; the program ends after each check
   FileOpen $1 "$PLUGINSDIR\task.xml" w
@@ -90,7 +100,8 @@ Section
   DeleteRegValue HKCU "${KEY}" "Tried"
 
   IfSilent done
-  SetOutPath "${APP}"
-  Exec '"${APP}\chrome.exe"'
+  ; on a new install this asks about importing from Google Chrome, then it opens the browser
+  SetOutPath "${UPD}"
+  Exec '"${UPD}\FloppaUpdate.exe" --first-start'
   done:
 SectionEnd

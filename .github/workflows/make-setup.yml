@@ -54,6 +54,7 @@ jobs:
           New-Item -ItemType Directory stage | Out-Null
           Copy-Item updater/target/release/FloppaUpdate.exe stage/
           $in = (Get-ChildItem dist -Filter '*_installer_*.exe')[0].FullName
+          pip install -q pefile pillow
           python installer/repack.py $in stage/mini_installer.exe "$env:RUNNER_TEMP/repack"
           if ($LASTEXITCODE) { exit 1 }
           python installer/fetch_extensions.py stage

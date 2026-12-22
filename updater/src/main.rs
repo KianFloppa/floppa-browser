@@ -7,9 +7,13 @@
 //!
 //! `--is-running`  exit code 1 while Floppa Browser is open (used by the setup)
 //! `--background`  the silent check
+//! `--import`      brings bookmarks, history and extensions over from Google Chrome (import.rs)
+//! `--first-start` the setup's last step: offers the import on a new install, then opens the browser
+//! `--new-look`    moves a profile that still has the green look of 1.0.0 to the current default look
 
 #![windows_subsystem = "windows"]
 
+mod import;
 mod sys;
 
 use serde::Deserialize;
@@ -124,7 +128,10 @@ fn remove_self() {
     let _ = sys::quiet(Command::new("schtasks").args(["/Delete", "/F", "/TN", TASK])).status();
     sys::delete_key();
     if let Some(roaming) = std::env::var_os("APPDATA") {
-        let _ = std::fs::remove_file(PathBuf::from(roaming).join(r"Microsoft\Windows\Start Menu\Programs").join(format!("{TASK}.lnk")));
+        let menu = PathBuf::from(roaming).join(r"Microsoft\Windows\Start Menu\Programs");
+        for name in [TASK, "Floppa Browser Import"] {
+            let _ = std::fs::remove_file(menu.join(format!("{name}.lnk")));
+        }
     }
     let dir = own_dir();
     // only ever our own folder; a running exe can't delete itself, so a short cmd does it after this one ended
@@ -204,6 +211,12 @@ fn main() {
     let arg = std::env::args().nth(1).unwrap_or_default();
     if arg == "--is-running" {
         std::process::exit(sys::browser_running(&application_dir()) as i32);
+    }
+    match arg.as_str() {
+        "--import" => return import::run(false),
+        "--first-start" => return import::run(true),
+        "--new-look" => return import::new_look(),
+        _ => {}
     }
     if !sys::single_instance() {
         return;
