@@ -41,3 +41,10 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
 ## Phase 3: releases
 - Every Chromium release (about every 4 weeks) and every urgent security fix needs a new build
 - Download site like floppachrome.pages.dev
+
+## Lighter (measured 2026-12-22 on a GitHub Windows server, version 1.0.2 test build)
+- Download 144 MB, on disk 469 MB (chrome.dll alone 298 MB), about 131 MB of memory with one new tab after 85 s,
+  about 87 MB without the two bundled extensions, tray icon 1.2 MB
+- Left out since 1.0.2: elevation_service.exe and elevated_tracing_service.exe (never installed per user)
+- NOT removed, owner's decision 2026-12-22: background renderer processes next to the new tab page. First find out
+  what they are and what they are for
