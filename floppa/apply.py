@@ -20,6 +20,8 @@ Changes (checked against Chromium 159.0.8154.58):
      "Download as regular file".
   6. Memory Saver on by default (components/performance_manager/user_tuning/prefs.cc). Background tab freezing is
      already on by default in Chromium 159 (kTabFreezingEnabled = true), so it needs no change.
+  7. bundled extensions: Chromium on Windows reads them from Google Chrome's own registry key. Floppa Browser reads
+     Software\\FloppaBrowser\\Extensions instead, so its adblocker never lands in Google Chrome and the other way round.
 """
 import re
 import shutil
@@ -161,6 +163,14 @@ def memory_saver(src: Path):
     _replace(src / "components/performance_manager/user_tuning/prefs.cc", OLD_MS, NEW_MS)
 
 
+OLD_REG = 'kRegistryExtensions[] = L"Software\\\\Google\\\\Chrome\\\\Extensions";'
+NEW_REG = 'kRegistryExtensions[] = L"Software\\\\FloppaBrowser\\\\Extensions";'
+
+
+def extension_registry(src: Path):
+    _replace(src / "chrome/browser/extensions/external_registry_loader_win.cc", OLD_REG, NEW_REG)
+
+
 def apply(src):
     src = Path(src)
     branding(src)
@@ -169,8 +179,9 @@ def apply(src):
     n_icons = icons(src)
     extension_installs(src)
     memory_saver(src)
+    extension_registry(src)
     print(f"Floppa layer applied: branding, install folder '{NAME}', {n_strings} names in UI texts, {n_icons} icons, "
-          "extension installs prompt by default, Memory Saver on", flush=True)
+          "extension installs prompt by default, Memory Saver on, own extension registry key", flush=True)
 
 
 if __name__ == "__main__":
