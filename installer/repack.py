@@ -100,26 +100,27 @@ def replace_resources(exe, items):
         raise ctypes.WinError(ctypes.get_last_error())
 
 
-def app_icon(exe):
-    """the main icon group of chrome.exe gets the images of floppa/branding/chromium.ico"""
+def app_icon(exe, name):
+    """the main icon group of chrome.exe or chrome.dll (windows, taskbar) gets the images of floppa/branding/chromium.ico"""
     ico = (ROOT / "floppa/branding/chromium.ico").read_bytes()
     n = struct.unpack("<H", ico[4:6])[0]
     images = []
     for i in range(n):
         head, size, off = ico[6 + i * 16:6 + i * 16 + 8], *struct.unpack("<II", ico[6 + i * 16 + 8:6 + i * 16 + 16])
         images.append((head, ico[off:off + size]))
-    pe = pefile.PE(str(exe))
+    pe = pefile.PE(str(exe), fast_load=True)
+    pe.parse_data_directories([pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]])
     groups = next(t for t in pe.DIRECTORY_ENTRY_RESOURCE.entries if t.id == 14).directory.entries
-    main_group = next(g for g in groups if str(g.name) == "IDR_MAINFRAME").directory.entries[0]
+    main_group = next(g for g in groups if name in (g.id, str(g.name))).directory.entries[0]
     lang, d = main_group.id, main_group.data.struct
     old = pe.get_data(d.OffsetToData, d.Size)
     ids = [struct.unpack("<H", old[6 + i * 14 + 12:6 + i * 14 + 14])[0] for i in range(struct.unpack("<H", old[4:6])[0])]
     pe.close()
     if len(ids) != n:
-        raise SystemExit(f"chrome.exe has {len(ids)} main icon sizes, ours {n}")
+        raise SystemExit(f"{exe.name} has {len(ids)} main icon sizes, ours {n}")
     group = struct.pack("<HHH", 0, 1, n) + b"".join(h + struct.pack("<IH", len(b), i) for (h, b), i in zip(images, ids))
-    replace_resources(exe, [(14, "IDR_MAINFRAME", lang, group)] + [(3, i, lang, b) for (_, b), i in zip(images, ids)])
-    print("icon: chrome.exe,", n, "sizes")
+    replace_resources(exe, [(14, name, lang, group)] + [(3, i, lang, b) for (_, b), i in zip(images, ids)])
+    print(f"icon: {exe.name}, {n} sizes")
 
 
 def is_old_logo(data):
@@ -216,7 +217,8 @@ def main():
         raise SystemExit("welcome page address not found once")
     dll.write_bytes(data.replace(FIRST_RUN, NEW_TAB))
     look(dll.parent)
-    app_icon(next((work / "tree").rglob("chrome.exe")))
+    app_icon(next((work / "tree").rglob("chrome.exe")), "IDR_MAINFRAME")
+    app_icon(dll, 101)
     top = next((work / "tree").iterdir())
     run(SEVEN, "a", "-t7z", work / "chrome.7z", top.name, "-mx0", cwd=work / "tree")
     # the options Chromium's create_installer_archive.py uses

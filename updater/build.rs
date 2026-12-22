@@ -17,7 +17,7 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "KianFloppa"
-      VALUE "FileDescription", "Floppa Browser Updates"
+      VALUE "FileDescription", "Floppa Browser Import"
       VALUE "FileVersion", "{v}"
       VALUE "OriginalFilename", "FloppaUpdate.exe"
       VALUE "ProductName", "Floppa Browser"

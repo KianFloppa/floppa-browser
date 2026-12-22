@@ -273,6 +273,7 @@ fn restyle(p: &mut Value) -> bool {
         e.remove("theme");
     }
     p["bookmark_bar"]["show_on_all_tabs"] = json!(true);
+    p["bookmark_bar"]["show_apps_shortcut"] = json!(false);
     p["toolbar"]["pinned_actions"] = json!(["kActionSidePanelShowHistoryCluster", "kActionShowDownloads", "kActionNewIncognitoWindow", "kActionClearBrowsingData"]);
     true
 }

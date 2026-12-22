@@ -8,7 +8,9 @@ For the quick win on the normal Chrome, see [Floppa Chrome](https://github.com/K
 
 ## Status
 
-1.0.0 (Chromium 159.0.8154.58) is public since 2026-12-22. 1.0.1 (Chromium 159.0.8154.112, December 15/17 security fixes) follows.
+1.0.0 (Chromium 159.0.8154.58) is public since 2026-12-22. 1.0.1 (same Chromium, new look, icon and import from Chrome) is made from the same build. 1.0.2 (Chromium 159.0.8154.112,
+December 15/17 security fixes) follows. Looks (new tab page `floppa/ntp/`, icon, first-start settings) are put in by
+`installer/repack.py`, so they need no new 30-hour build.
 
 ## Releasing
 
