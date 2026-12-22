@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-x64-${{ github.ref }}
+  group: build-x64-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:

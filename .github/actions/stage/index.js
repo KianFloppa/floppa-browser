@@ -30,7 +30,7 @@ async function run() {
         await io.rmRF('C:\\ungoogled-chromium-windows\\build\\artifacts.zip');
     }
 
-    const args = ['build.py', '--ci', '-j', '2']
+    const args = ['build.py', '--ci', '-j', '4'] // Floppa: GitHub's servers for public repos have 4 cores (upstream uses 2)
     if (x86)
         args.push('--x86')
     if (arm)
