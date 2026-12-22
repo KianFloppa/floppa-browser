@@ -214,9 +214,9 @@ for name, url in (("2_youtube", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"), 
             subprocess.run(["powershell", "-c", "(New-Object -ComObject WScript.Shell).SendKeys('{ESC}')"])
 
 # 5. typing words in the address bar searches
-Tab("about:blank")
-subprocess.run(["powershell", "-c", "$w=New-Object -ComObject WScript.Shell; $p=(Get-Process chrome | ? {$_.MainWindowHandle -ne 0 -and $_.Path -like '*Floppa Browser*'} | select -First 1).Id; "
-                "[void]$w.AppActivate($p); Start-Sleep 1; $w.SendKeys('{F6}'); Start-Sleep 2; $w.SendKeys('floppa cat caracal{ENTER}'); Start-Sleep 8"])
+# ("? words" as an argument goes the same way as words in the address bar: to the default search engine)
+subprocess.run([str(CHROME), f"--user-data-dir={PROFILE}", "? floppa cat caracal"])
+time.sleep(8)
 shot("7_search")
 urls = [x["url"] for x in get("/json")]
 check("address bar searches with DuckDuckGo", any("duckduckgo.com/?q=floppa" in u for u in urls), str(urls)[:400])
@@ -259,7 +259,12 @@ time.sleep(8)
 u = subprocess.Popen([str(UPD / "FloppaUpdate.exe")])
 time.sleep(5)
 shot("10_update_available")
-subprocess.run(["powershell", "-c", "$w=New-Object -ComObject WScript.Shell; [void]$w.AppActivate(%d); Start-Sleep 1; $w.SendKeys('{ENTER}')" % u.pid])
+import ctypes
+U32 = ctypes.windll.user32
+U32.FindWindowW.restype = ctypes.c_void_p
+box = U32.FindWindowW("#32770", "Floppa Browser")
+check("update window is in front", bool(box) and U32.GetWindowLongW(ctypes.c_void_p(box), -20) & 8 == 8)
+U32.PostMessageW(ctypes.c_void_p(box), 0x400 + 102, ctypes.c_size_t(100), ctypes.c_ssize_t(0))  # click on "Update now"
 time.sleep(1.5)
 shot("11_update_downloading")
 try:

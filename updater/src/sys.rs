@@ -10,12 +10,24 @@ use windows_sys::Win32::System::Threading::*;
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
+/// Windows opens the window of a program in the background behind the others; ours answer a click, so they go in front.
+unsafe extern "system" fn in_front(h: HWND, msg: u32, _: WPARAM, _: LPARAM, _: isize) -> i32 {
+    if msg == TDN_CREATED as u32 {
+        unsafe {
+            SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            SetForegroundWindow(h);
+        }
+    }
+    0
+}
+
 /// A window with a moving bar while something runs. Closing it only hides it.
 pub struct Busy(std::sync::Arc<std::sync::atomic::AtomicIsize>);
 
 unsafe extern "system" fn busy_events(h: HWND, msg: u32, _: WPARAM, _: LPARAM, data: isize) -> i32 {
     if msg == TDN_CREATED as u32 {
         unsafe {
+            in_front(h, msg, 0, 0, 0);
             SendMessageW(h, TDM_SET_PROGRESS_BAR_MARQUEE as u32, 1, 30);
             // -1: the work was done before the window was there
             if (*(data as *const std::sync::atomic::AtomicIsize)).swap(h as isize, std::sync::atomic::Ordering::SeqCst) == -1 {
@@ -203,6 +215,7 @@ pub fn choose(title: &str, text: &str, buttons: &[&str], footer: &str) -> Option
         c.pszFooter = footer.as_ptr();
         c.cButtons = btns.len() as u32;
         c.pButtons = btns.as_ptr();
+        c.pfCallback = Some(in_front);
         if TaskDialogIndirect(&c, &mut hit, null_mut(), null_mut()) != 0 {
             return None;
         }
@@ -212,5 +225,5 @@ pub fn choose(title: &str, text: &str, buttons: &[&str], footer: &str) -> Option
 
 pub fn message(text: &str, error: bool) {
     let icon = if error { MB_ICONERROR } else { MB_ICONINFORMATION };
-    unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("Floppa Browser").as_ptr(), MB_OK | icon | MB_SETFOREGROUND) };
+    unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("Floppa Browser").as_ptr(), MB_OK | icon | MB_SETFOREGROUND | MB_TOPMOST) };
 }
