@@ -216,7 +216,7 @@ for name, url in (("2_youtube", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"), 
 # 5. typing words in the address bar searches
 Tab("about:blank")
 subprocess.run(["powershell", "-c", "$w=New-Object -ComObject WScript.Shell; $p=(Get-Process chrome | ? {$_.MainWindowHandle -ne 0 -and $_.Path -like '*Floppa Browser*'} | select -First 1).Id; "
-                "[void]$w.AppActivate($p); Start-Sleep 1; $w.SendKeys('^t'); Start-Sleep 2; $w.SendKeys('floppa cat caracal{ENTER}'); Start-Sleep 8"])
+                "[void]$w.AppActivate($p); Start-Sleep 1; $w.SendKeys('{F6}'); Start-Sleep 2; $w.SendKeys('floppa cat caracal{ENTER}'); Start-Sleep 8"])
 shot("7_search")
 urls = [x["url"] for x in get("/json")]
 check("address bar searches with DuckDuckGo", any("duckduckgo.com/?q=floppa" in u for u in urls), str(urls)[:400])
@@ -251,7 +251,7 @@ check("updater keeps an installed browser", (UPD / "FloppaUpdate.exe").exists() 
 
 # 6b. manual update with the browser open, for real: "Update now" installs the published version and reopens the browser
 del os.environ["FLOPPA_UPDATE_TEST_JSON"]
-live = json.load(urllib.request.urlopen(f"https://floppabrowser.pages.dev/version.json?t={time.time()}", timeout=30))["version"]
+live = json.load(urllib.request.urlopen(urllib.request.Request(f"https://floppabrowser.pages.dev/version.json?t={time.time()}", headers={"User-Agent": "FloppaBrowserUpdates"}), timeout=30))["version"]
 with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\FloppaBrowser", 0, winreg.KEY_SET_VALUE) as k:
     winreg.SetValueEx(k, "Version", 0, winreg.REG_SZ, "0.9.0")
 subprocess.Popen([str(CHROME)])
