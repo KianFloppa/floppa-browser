@@ -22,8 +22,7 @@ Changes (checked against Chromium 159.0.8154.58):
      already on by default in Chromium 159 (kTabFreezingEnabled = true), so it needs no change.
   7. bundled extensions: Chromium on Windows reads them from Google Chrome's own registry key. Floppa Browser reads
      Software\\FloppaBrowser\\Extensions instead, so its adblocker never lands in Google Chrome and the other way round.
-  8. first-start settings: Chromium drops extensions.settings from initial_preferences. It is kept, so the setup's
-     initial_preferences can switch on the two bundled extensions by id. Any other extension that a program adds
+  8. the two bundled extensions are switched on from the start, by id. Any other extension that a program adds
      through the registry still starts off and asks first.
 """
 import re
@@ -174,13 +173,16 @@ def extension_registry(src: Path):
     _replace(src / "chrome/browser/extensions/external_registry_loader_win.cc", OLD_REG, NEW_REG)
 
 
-OLD_INIT = """    initial_dictionary.RemoveByDottedPath(
-        installer::initial_preferences::kExtensionsBlock);"""
-NEW_INIT = """    // Floppa Browser: kept, so installer/initial_preferences can switch on exactly the two bundled extensions"""
+OLD_ACK = "  if (info.mark_acknowledged) {\n    ExternalInstallManager::Get(context_)"
+NEW_ACK = """  // Floppa Browser: its own two bundled extensions (uBlock Origin Lite, Chromium Web Store) are on from the start
+  if (info.mark_acknowledged ||
+      info.extension_id == "ddkjiahejlhfcafbddmgiahcphecmpfh" ||
+      info.extension_id == "ocaahdebbfolfmndjeplogmgcagdmblk") {
+    ExternalInstallManager::Get(context_)"""
 
 
-def initial_extensions(src: Path):
-    _replace(src / "chrome/browser/first_run/first_run.cc", OLD_INIT, NEW_INIT)
+def bundled_extensions_on(src: Path):
+    _replace(src / "chrome/browser/extensions/external_provider_manager.cc", OLD_ACK, NEW_ACK)
 
 
 def apply(src):
@@ -192,7 +194,7 @@ def apply(src):
     extension_installs(src)
     memory_saver(src)
     extension_registry(src)
-    initial_extensions(src)
+    bundled_extensions_on(src)
     print(f"Floppa layer applied: branding, install folder '{NAME}', {n_strings} names in UI texts, {n_icons} icons, "
           "extension installs prompt by default, Memory Saver on, own extension registry key", flush=True)
 
