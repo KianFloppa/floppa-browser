@@ -23,8 +23,17 @@ async function run() {
     const artifactName = x86 ? 'build-artifact-x86' : (arm ? 'build-artifact-arm' : 'build-artifact');
 
     if (from_artifact) {
-        await exec.exec(process.execPath, [`${import.meta.dirname}\\download.js`, artifactName,
-            'C:\\ungoogled-chromium-windows\\build']);
+        // Floppa: more tries with a pause; on 2026-12-22 a build stopped here because GitHub's download failed
+        for (let left = 4; ; left--) {
+            const code = await exec.exec(process.execPath, [`${import.meta.dirname}\\download.js`, artifactName,
+                'C:\\ungoogled-chromium-windows\\build'], {ignoreReturnCode: true});
+            if (code === 0)
+                break;
+            if (left === 0)
+                throw new Error('The saved build could not be downloaded');
+            await io.rmRF('C:\\ungoogled-chromium-windows\\build\\artifacts.zip');
+            await new Promise(r => setTimeout(r, 120000));
+        }
         await exec.exec('7z', ['x', 'C:\\ungoogled-chromium-windows\\build\\artifacts.zip',
             '-oC:\\ungoogled-chromium-windows\\build', '-y']);
         await io.rmRF('C:\\ungoogled-chromium-windows\\build\\artifacts.zip');
