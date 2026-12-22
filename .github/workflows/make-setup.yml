@@ -1,0 +1,100 @@
+name: Make and test the Floppa Browser setup
+# Takes a finished browser build, adds the adblocker, the Web Store helper, first-start settings and the updater,
+# makes FloppaBrowserSetup.exe, tests it on GitHub's Windows server and (optional) publishes it as a release.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID of the run that holds the browser build"
+        required: true
+      artifact:
+        description: "Name of its artifact: chromium, or floppa-browser-windows-x64 from a test run"
+        default: chromium
+      publish:
+        description: "Publish as a GitHub release when all checks pass"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  setup:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Updater
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cd updater
+          cargo test --release --locked
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --release --locked
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Browser installer and extensions
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory stage | Out-Null
+          Copy-Item updater/target/release/FloppaUpdate.exe stage/
+          $in = (Get-ChildItem dist -Filter '*_installer_*.exe')[0].FullName
+          python installer/repack.py $in stage/mini_installer.exe "$env:RUNNER_TEMP/repack"
+          if ($LASTEXITCODE) { exit 1 }
+          python installer/fetch_extensions.py stage
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Setup
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress | Select-Object -Last 3
+          $v = (Get-Content floppa/VERSION).Trim()
+          $e = Get-Content stage/extensions.json | ConvertFrom-Json
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DVERSION=$v" "/DSTAGE=$((Resolve-Path stage).Path)" "/DUBOL_VERSION=$($e.ubol)" "/DCWS_VERSION=$($e.cws)" installer/setup.nsi
+          if ($LASTEXITCODE) { exit 1 }
+          "VER=$v" | Out-File $env:GITHUB_ENV -Append
+          $h = (Get-FileHash stage/FloppaBrowserSetup.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  FloppaBrowserSetup.exe" | Out-File stage/SHA256.txt -Encoding ascii
+          Get-Content stage/SHA256.txt; (Get-Item stage/FloppaBrowserSetup.exe).Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: |
+            stage/FloppaBrowserSetup.exe
+            stage/SHA256.txt
+          retention-days: 14
+          compression-level: 0
+
+      - name: Test
+        shell: pwsh
+        run: |
+          pip install -q websocket-client pillow
+          python -u installer/test_setup.py stage/FloppaBrowserSetup.exe $env:VER
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 14
+
+      - name: Publish
+        if: inputs.publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$env:VER" stage/FloppaBrowserSetup.exe stage/SHA256.txt --target $env:GITHUB_SHA --title "Floppa Browser $env:VER" --notes-file "docs/releases/$env:VER.md"
+          exit $LASTEXITCODE

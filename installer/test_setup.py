@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Cloud test of FloppaBrowserSetup.exe on a GitHub Windows server: install, first start, adblocker, search,
+Web Store button, updater, uninstall. Writes screenshots to shots/. Exit code 1 if a required check fails."""
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+import winreg
+from pathlib import Path
+
+import websocket
+from PIL import ImageGrab
+
+SETUP, VERSION = sys.argv[1], sys.argv[2]
+LOCAL = Path(os.environ["LOCALAPPDATA"])
+APP = LOCAL / "Floppa Browser" / "Application"
+UPD = LOCAL / "FloppaBrowserUpdater"
+CHROME = APP / "chrome.exe"
+PROFILE = Path(os.environ["RUNNER_TEMP"]) / "profile"
+UBOL, CWS = "ddkjiahejlhfcafbddmgiahcphecmpfh", "ocaahdebbfolfmndjeplogmgcagdmblk"
+SHOTS = Path("shots")
+SHOTS.mkdir(exist_ok=True)
+failed = []
+
+
+def check(name, ok, info="", required=True):
+    print(f"{'OK  ' if ok else 'FAIL' if required else 'WARN'} {name}  {info}", flush=True)
+    if not ok and required:
+        failed.append(name)
+
+
+def reg(path, name):
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as k:
+            return winreg.QueryValueEx(k, name)[0]
+    except OSError:
+        return None
+
+
+def get(path, method="GET"):
+    r = urllib.request.Request(f"http://127.0.0.1:9333{path}", method=method)
+    return json.load(urllib.request.urlopen(r, timeout=20))
+
+
+def shot(name):
+    ImageGrab.grab().save(SHOTS / f"{name}.png")
+
+
+class Tab:
+    def __init__(self, url):
+        t = get("/json/new?" + url, "PUT")
+        self.id = t["id"]
+        self.ws = websocket.create_connection(t["webSocketDebuggerUrl"], timeout=60, suppress_origin=True)
+        self.n = 0
+
+    def cmd(self, method, **params):
+        self.n += 1
+        self.ws.send(json.dumps({"id": self.n, "method": method, "params": params}))
+        while True:
+            m = json.loads(self.ws.recv())
+            if m.get("id") == self.n:
+                return m.get("result", m)
+
+    def js(self, code):
+        r = self.cmd("Runtime.evaluate", expression=code, awaitPromise=True, returnByValue=True)
+        return r.get("result", {}).get("value", r)
+
+
+def start():
+    subprocess.Popen([str(CHROME), "--remote-debugging-port=9333", f"--user-data-dir={PROFILE}", "--start-maximized"])
+    for _ in range(60):
+        try:
+            return get("/json/version")
+        except OSError:
+            time.sleep(1)
+    raise SystemExit("browser did not start")
+
+
+def kill():
+    subprocess.run(["powershell", "-c", "Get-Process chrome -ea 0 | ? Path -like '*Floppa Browser*' | Stop-Process -Force"])
+    time.sleep(3)
+
+
+def updater(*args):
+    return subprocess.run([str(UPD / "FloppaUpdate.exe"), *args], timeout=600).returncode
+
+
+# 1. install
+t = time.time()
+rc = subprocess.run([SETUP, "/S"], timeout=600).returncode
+check("setup runs silently", rc == 0, f"exit {rc}, {time.time() - t:.0f} s")
+check("browser installed", CHROME.exists())
+check("version saved", reg(r"Software\FloppaBrowser", "Version") == VERSION, reg(r"Software\FloppaBrowser", "Version"))
+r = subprocess.run(["schtasks", "/Query", "/TN", "Floppa Browser Updates", "/V", "/FO", "LIST"], capture_output=True, text=True)
+check("update task exists", r.returncode == 0, r.stderr.strip())
+check("not in Google Chrome's key", reg(rf"Software\Google\Chrome\Extensions\{UBOL}", "path") is None)
+
+# 2. first start
+v = start()
+print(v)
+time.sleep(25)
+shot("1_first_start")
+check("is-running sees the browser", updater("--is-running") == 1)
+state = {}
+for f in ("Preferences", "Secure Preferences"):
+    p = PROFILE / "Default" / f
+    if p.exists():
+        d = json.loads(p.read_text(encoding="utf-8"))
+        for i, e in d.get("extensions", {}).get("settings", {}).items():
+            state.setdefault(i, {}).update({k: e.get(k) for k in ("state", "disable_reasons", "location", "path", "ack_external") if k in e})
+        print(f, "search:", json.dumps(d.get("default_search_provider_data", {}))[:300])
+        print(f, "theme:", d.get("browser", {}).get("theme"), d.get("extensions", {}).get("theme"))
+for name, i in (("uBlock Origin Lite", UBOL), ("Web Store helper", CWS)):
+    s = state.get(i, {})
+    check(f"{name} installed and on", bool(s.get("path")) and not s.get("disable_reasons"), json.dumps(s))
+
+# 3. ads blocked (and normal requests not)
+tab = Tab("https://example.com/")
+time.sleep(4)
+js = "fetch('%s',{mode:'no-cors'}).then(()=>'loaded',e=>'blocked')"
+ad = tab.js(js % "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js")
+ok = tab.js(js % "https://floppachrome.pages.dev/icon.png")
+check("ad script blocked", ad == "blocked", ad)
+check("normal file loads", ok == "loaded", ok)
+
+# 4. pages
+for name, url in (("2_youtube", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"), ("3_webstore", f"https://chromewebstore.google.com/detail/dark-reader/eimadpbcbfnmbkopoojfekhnkhdbieeh"),
+                  ("4_extensions", "chrome://extensions/"), ("5_version", "chrome://version/"), ("6_settings_search", "chrome://settings/search")):
+    t2 = Tab(url)
+    get_ = urllib.request.urlopen(f"http://127.0.0.1:9333/json/activate/{t2.id}", timeout=10).read()
+    time.sleep(9)
+    shot(name)
+    if name == "2_youtube":
+        v = t2.js("(()=>{const v=document.querySelector('video');return v?v.currentTime+' '+v.readyState+' '+v.videoWidth:null})()")
+        check("youtube video plays", bool(v) and not str(v).startswith("0 "), v, required=False)
+    if name == "3_webstore":
+        check("web store add button", "Add to" in str(t2.js("document.body.innerText")), required=False)
+
+# 5. typing words in the address bar searches
+Tab("about:blank")
+subprocess.run(["powershell", "-c", "$w=New-Object -ComObject WScript.Shell; $p=(Get-Process chrome | ? {$_.MainWindowHandle -ne 0 -and $_.Path -like '*Floppa Browser*'} | select -First 1).Id; "
+                "[void]$w.AppActivate($p); Start-Sleep 1; $w.SendKeys('^t'); Start-Sleep 2; $w.SendKeys('floppa cat caracal{ENTER}'); Start-Sleep 8"])
+shot("7_search")
+urls = [x["url"] for x in get("/json")]
+check("address bar searches with DuckDuckGo", any("duckduckgo.com/?q=floppa" in u for u in urls), str(urls)[:400])
+
+# 6. updater leaves a running browser alone, then finds nothing to do
+fake = Path(os.environ["RUNNER_TEMP"]) / "v.json"
+fake.write_text(json.dumps({"version": VERSION, "sha256": "0" * 64, "url": "https://github.com/KianFloppa/floppa-browser/releases/download/x/x.exe"}))
+os.environ["FLOPPA_UPDATE_TEST_JSON"] = str(fake)
+rc = subprocess.run([SETUP, "/S"], timeout=600).returncode
+check("setup refuses while the browser is open", rc == 2, f"exit {rc}")
+kill()
+check("is-running after closing", updater("--is-running") == 0)
+rc = subprocess.run([SETUP, "/S"], timeout=600).returncode
+check("setup over an existing install", rc == 0, f"exit {rc}")
+updater("--background")
+check("updater keeps an installed browser", (UPD / "FloppaUpdate.exe").exists() and reg(r"Software\FloppaBrowser", "Version") == VERSION)
+
+# 7. uninstall cleans up everything
+if "--keep" not in sys.argv:
+    s = next(APP.glob("*/Installer/setup.exe"))
+    subprocess.run([str(s), "--uninstall", "--force-uninstall"], timeout=300)
+    time.sleep(3)
+    check("browser removed", not CHROME.exists())
+    updater("--background")
+    time.sleep(8)
+    check("updater removed itself", not UPD.exists() and reg(r"Software\FloppaBrowser", "Version") is None)
+    check("update task removed", subprocess.run(["schtasks", "/Query", "/TN", "Floppa Browser Updates"], capture_output=True).returncode != 0)
+
+print("FAILED: " + ", ".join(failed) if failed else "ALL REQUIRED CHECKS PASSED")
+sys.exit(bool(failed))

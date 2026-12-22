@@ -1,0 +1,8 @@
+Floppa Browser contains or bundles this open-source software:
+
+Chromium                 BSD-3-Clause   https://www.chromium.org   (all licenses: chrome://credits)
+ungoogled-chromium       BSD-3-Clause   https://github.com/ungoogled-software/ungoogled-chromium
+uBlock Origin Lite       GPL-3.0        https://github.com/uBlockOrigin/uBOL-home   (unmodified, by Raymond Hill)
+Chromium Web Store       MIT            https://github.com/NeverDecaf/chromium-web-store   (unmodified, by NeverDecaf)
+
+Floppa Browser's source code: https://github.com/KianFloppa/floppa-browser

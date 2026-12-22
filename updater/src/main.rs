@@ -1,0 +1,240 @@
+//! Floppa Browser Updates.
+//!
+//! Started every 30 minutes by a scheduled task (`--background`), does its check and exits, so nothing stays in
+//! memory. It downloads a new setup in the background, checks it against the SHA-256 in version.json and installs
+//! it silently as soon as Floppa Browser is closed. It never closes the browser on its own.
+//! Started without arguments (start menu "Floppa Browser Updates") it checks now and shows the result.
+//!
+//! `--is-running`  exit code 1 while Floppa Browser is open (used by the setup)
+//! `--background`  the silent check
+
+#![windows_subsystem = "windows"]
+
+mod sys;
+
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const VERSION_URL: &str = "https://floppabrowser.pages.dev/version.json";
+/// setups are only ever loaded from our own GitHub releases
+const DOWNLOAD_PREFIX: &str = "https://github.com/KianFloppa/floppa-browser/releases/download/";
+const MAX_SETUP: u64 = 1 << 30;
+const MAX_TRIES: u32 = 3;
+const TASK: &str = "Floppa Browser Updates";
+
+#[derive(Deserialize, Clone)]
+struct Info {
+    version: String,
+    sha256: String,
+    url: String,
+    #[serde(default)]
+    notes: String,
+}
+
+fn parse(v: &str) -> Vec<u32> {
+    v.trim().split('.').map(|x| x.parse().unwrap_or(0)).collect()
+}
+
+fn newer(remote: &str, local: &str) -> bool {
+    parse(remote) > parse(local)
+}
+
+fn valid(info: &Info) -> bool {
+    let v = &info.version;
+    !v.is_empty()
+        && v.chars().all(|c| c.is_ascii_digit() || c == '.')
+        && info.sha256.len() == 64
+        && info.sha256.chars().all(|c| c.is_ascii_hexdigit())
+        && info.url.starts_with(DOWNLOAD_PREFIX)
+        && !info.url.contains("..")
+}
+
+fn local_app_data() -> PathBuf {
+    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
+}
+
+fn application_dir() -> PathBuf {
+    local_app_data().join("Floppa Browser").join("Application")
+}
+
+fn own_dir() -> PathBuf {
+    std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default()
+}
+
+fn agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(20))
+        .timeout_read(std::time::Duration::from_secs(60))
+        .user_agent("FloppaBrowserUpdates")
+        .build()
+}
+
+/// The address can be overridden with FLOPPA_UPDATE_TEST_JSON (a local file) for the cloud test.
+/// The download address and the SHA-256 rules stay the same.
+fn fetch_info() -> Result<Info, String> {
+    let text = match std::env::var("FLOPPA_UPDATE_TEST_JSON") {
+        Ok(p) => std::fs::read_to_string(p).map_err(|e| e.to_string())?,
+        Err(_) => {
+            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            agent().get(&format!("{VERSION_URL}?t={t}")).call().map_err(|e| e.to_string())?.into_string().map_err(|e| e.to_string())?
+        }
+    };
+    let info: Info = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    if valid(&info) { Ok(info) } else { Err("version.json is not valid".into()) }
+}
+
+fn sha256_file(p: &Path) -> Option<String> {
+    let mut f = std::fs::File::open(p).ok()?;
+    let mut h = Sha256::new();
+    std::io::copy(&mut f, &mut h).ok()?;
+    Some(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Downloads the setup (or reuses a finished download) and returns its path once the SHA-256 matches.
+fn download(info: &Info) -> Result<PathBuf, String> {
+    let dir = own_dir().join("download");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file = dir.join(format!("FloppaBrowserSetup-{}.exe", info.version));
+    let good = |p: &Path| sha256_file(p).is_some_and(|h| h.eq_ignore_ascii_case(&info.sha256));
+    if file.exists() {
+        if good(&file) {
+            return Ok(file);
+        }
+        let _ = std::fs::remove_file(&file);
+    }
+    let part = file.with_extension("part");
+    let resp = agent().get(&info.url).call().map_err(|e| e.to_string())?;
+    let mut out = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+    std::io::copy(&mut resp.into_reader().take(MAX_SETUP), &mut out).map_err(|e| e.to_string())?;
+    out.flush().map_err(|e| e.to_string())?;
+    drop(out);
+    if !good(&part) {
+        let _ = std::fs::remove_file(&part);
+        return Err("The download was damaged. Nothing was changed.".into());
+    }
+    std::fs::rename(&part, &file).map_err(|e| e.to_string())?;
+    Ok(file)
+}
+
+/// The browser was uninstalled: remove the task, the registry key, the start menu entry and this folder.
+fn remove_self() {
+    let _ = sys::quiet(Command::new("schtasks").args(["/Delete", "/F", "/TN", TASK])).status();
+    sys::delete_key();
+    if let Some(roaming) = std::env::var_os("APPDATA") {
+        let _ = std::fs::remove_file(PathBuf::from(roaming).join(r"Microsoft\Windows\Start Menu\Programs").join(format!("{TASK}.lnk")));
+    }
+    let dir = own_dir();
+    // only ever our own folder; a running exe can't delete itself, so a short cmd does it after this one ended
+    if dir.file_name().is_some_and(|n| n == "FloppaBrowserUpdater") {
+        let _ = sys::quiet(Command::new("cmd").current_dir(std::env::temp_dir()).arg("/c").arg("ping -n 4 127.0.0.1 >nul & rmdir /s /q").arg(&dir)).spawn();
+    }
+}
+
+/// An update that ran while the browser was being opened leaves new_chrome.exe behind; finish it.
+fn finish_rename() {
+    let app = application_dir();
+    if !app.join("new_chrome.exe").exists() {
+        return;
+    }
+    let newest = std::fs::read_dir(&app)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().join("Installer").join("setup.exe").exists())
+        .max_by_key(|e| parse(&e.file_name().to_string_lossy()));
+    if let Some(e) = newest {
+        let _ = sys::quiet(Command::new(e.path().join("Installer").join("setup.exe")).arg("--rename-chrome-exe")).status();
+    }
+}
+
+fn background() {
+    if !application_dir().join("chrome.exe").exists() && !application_dir().join("new_chrome.exe").exists() {
+        remove_self();
+        return;
+    }
+    let running = sys::browser_running(&application_dir());
+    if !running {
+        finish_rename();
+    }
+    let Ok(info) = fetch_info() else { return };
+    let local = sys::read_value("Version").unwrap_or_default();
+    if !newer(&info.version, &local) {
+        let _ = std::fs::remove_dir_all(own_dir().join("download"));
+        return;
+    }
+    // "1.0.1 2" = version 1.0.1 was tried twice; a setup that keeps failing is not retried forever
+    let tries = sys::read_value("Tried")
+        .and_then(|t| t.split_once(' ').and_then(|(v, n)| (v == info.version).then(|| n.parse().unwrap_or(0))))
+        .unwrap_or(0);
+    if tries >= MAX_TRIES {
+        return;
+    }
+    let Ok(setup) = download(&info) else { return };
+    if sys::browser_running(&application_dir()) {
+        return; // installed by a later check, once the browser is closed
+    }
+    sys::write_value("Tried", &format!("{} {}", info.version, tries + 1));
+    let _ = Command::new(setup).arg("/S").spawn();
+}
+
+fn interactive() {
+    let local = sys::read_value("Version").unwrap_or_default();
+    let info = match fetch_info() {
+        Ok(i) => i,
+        Err(e) => return sys::message(&format!("Could not check for updates.\n\n{e}"), false),
+    };
+    if !newer(&info.version, &local) {
+        return sys::message(&format!("Floppa Browser {local} is up to date.\n\nUpdates install by themselves while the browser is closed."), false);
+    }
+    if !sys::ask(&format!("Floppa Browser {} is available (you have {local}).\n\n{}\n\nDownload and install it now?", info.version, info.notes)) {
+        return;
+    }
+    match download(&info) {
+        Ok(setup) => {
+            let _ = Command::new(setup).spawn();
+        }
+        Err(e) => sys::message(&format!("The update could not be downloaded.\n\n{e}"), true),
+    }
+}
+
+fn main() {
+    let arg = std::env::args().nth(1).unwrap_or_default();
+    if arg == "--is-running" {
+        std::process::exit(sys::browser_running(&application_dir()) as i32);
+    }
+    if !sys::single_instance() {
+        return;
+    }
+    if arg == "--background" { background() } else { interactive() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn info(url: &str) -> Info {
+        Info { version: "1.0.1".into(), sha256: "a".repeat(64), url: url.into(), notes: String::new() }
+    }
+
+    #[test]
+    fn versions() {
+        assert!(newer("1.0.1", "1.0.0"));
+        assert!(newer("1.0.10", "1.0.9"));
+        assert!(!newer("1.0.0", "1.0.0"));
+        assert!(!newer("0.9", "1.0"));
+        assert!(newer("1.0.0", ""));
+    }
+
+    #[test]
+    fn only_our_releases() {
+        assert!(valid(&info(&format!("{DOWNLOAD_PREFIX}v1.0.1/FloppaBrowserSetup.exe"))));
+        assert!(!valid(&info("https://example.com/FloppaBrowserSetup.exe")));
+        assert!(!valid(&info(&format!("{DOWNLOAD_PREFIX}../../../other/x.exe"))));
+        let mut i = info(&format!("{DOWNLOAD_PREFIX}v1/x.exe"));
+        i.version = "1.0\\..\\x".into();
+        assert!(!valid(&i));
+    }
+}
