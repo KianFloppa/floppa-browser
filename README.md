@@ -8,7 +8,7 @@ For the quick win on the normal Chrome, see [Floppa Chrome](https://github.com/K
 
 ## Status
 
-1.0.0 (preview, Chromium 159.0.8154.58) is on the releases page. 1.0.1 (Chromium 159.0.8154.112) is the first public one.
+1.0.0 (Chromium 159.0.8154.58) is public since 2026-12-22. 1.0.1 (Chromium 159.0.8154.112, December 15/17 security fixes) follows.
 
 ## Releasing
 
