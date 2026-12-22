@@ -46,6 +46,9 @@ Section
     Quit
   ${EndIf}
 
+  ; the tray icon is started again at the end
+  ExecWait '"$PLUGINSDIR\FloppaUpdate.exe" --tray-exit'
+
   DetailPrint "Installing Floppa Browser ${VERSION}..."
   ExecWait '"$PLUGINSDIR\mini_installer.exe" --do-not-launch-chrome' $0
   ${IfNot} ${FileExists} "${APP}\chrome.exe"
@@ -98,6 +101,9 @@ Section
   Pop $0
   WriteRegStr HKCU "${KEY}" "Version" "${VERSION}"
   DeleteRegValue HKCU "${KEY}" "Tried"
+
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Floppa Browser" '"${UPD}\FloppaUpdate.exe" --tray'
+  Exec '"${UPD}\FloppaUpdate.exe" --tray'
 
   IfSilent done
   ; on a new install this asks about importing from Google Chrome, then it opens the browser

@@ -104,6 +104,18 @@ r = subprocess.run(["schtasks", "/Query", "/TN", "Floppa Browser Updates", "/V",
 check("update task exists", r.returncode == 0, r.stderr.strip())
 check("not in Google Chrome's key", reg(rf"Software\Google\Chrome\Extensions\{UBOL}", "path") is None)
 
+# 1a. tray icon and its menu
+tray_runs = lambda: "--tray" in subprocess.run(["powershell", "-c", "(Get-CimInstance Win32_Process -Filter \"name='FloppaUpdate.exe'\").CommandLine"], capture_output=True, text=True).stdout
+check("tray icon runs", tray_runs())
+check("tray starts with Windows", "--tray" in (reg(r"Software\Microsoft\Windows\CurrentVersion\Run", "Floppa Browser") or ""))
+subprocess.Popen([str(UPD / "FloppaUpdate.exe"), "--tray-menu-test"])
+time.sleep(3)
+shot("0_tray_menu")
+u = subprocess.Popen([str(UPD / "FloppaUpdate.exe")])
+time.sleep(5)
+shot("0_check_for_updates")
+u.kill()
+
 # 1b. import from a made-up Google Chrome profile
 G = LOCAL / "Google" / "Chrome" / "User Data"
 OURS = LOCAL / "Floppa Browser" / "User Data"
@@ -237,6 +249,34 @@ check("setup over an existing install", rc == 0, f"exit {rc}")
 updater("--background")
 check("updater keeps an installed browser", (UPD / "FloppaUpdate.exe").exists() and reg(r"Software\FloppaBrowser", "Version") == VERSION)
 
+# 6b. manual update with the browser open, for real: "Update now" installs the published version and reopens the browser
+del os.environ["FLOPPA_UPDATE_TEST_JSON"]
+live = json.load(urllib.request.urlopen(f"https://floppabrowser.pages.dev/version.json?t={time.time()}", timeout=30))["version"]
+with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\FloppaBrowser", 0, winreg.KEY_SET_VALUE) as k:
+    winreg.SetValueEx(k, "Version", 0, winreg.REG_SZ, "0.9.0")
+subprocess.Popen([str(CHROME)])
+time.sleep(8)
+u = subprocess.Popen([str(UPD / "FloppaUpdate.exe")])
+time.sleep(5)
+shot("10_update_available")
+subprocess.run(["powershell", "-c", "$w=New-Object -ComObject WScript.Shell; [void]$w.AppActivate(%d); Start-Sleep 1; $w.SendKeys('{ENTER}')" % u.pid])
+time.sleep(1.5)
+shot("11_update_downloading")
+try:
+    u.wait(240)
+except subprocess.TimeoutExpired:
+    shot("11_update_stuck")
+    u.kill()
+time.sleep(6)
+shot("12_after_update")
+check("manual update", reg(r"Software\FloppaBrowser", "Version") == live, f'{reg(r"Software\FloppaBrowser", "Version")}, published {live}')
+check("browser open again after it", updater("--is-running") == 1)
+kill()
+rc = subprocess.run([SETUP, "/S"], timeout=600).returncode
+check("setup over the published version", rc == 0 and reg(r"Software\FloppaBrowser", "Version") == VERSION, f"exit {rc}")
+time.sleep(2)
+check("tray icon runs after an update", tray_runs())
+
 # 7. uninstall cleans up everything
 if "--keep" not in sys.argv:
     s = next(APP.glob("*/Installer/setup.exe"))
@@ -246,6 +286,7 @@ if "--keep" not in sys.argv:
     updater("--background")
     time.sleep(8)
     check("import link removed", reg(r"Software\Classes\floppabrowser-import", "URL Protocol") is None)
+    check("tray icon gone", not tray_runs() and reg(r"Software\Microsoft\Windows\CurrentVersion\Run", "Floppa Browser") is None)
     check("updater removed itself", not UPD.exists() and reg(r"Software\FloppaBrowser", "Version") is None)
     check("update task removed", subprocess.run(["schtasks", "/Query", "/TN", "Floppa Browser Updates"], capture_output=True).returncode != 0)
 

@@ -10,6 +10,52 @@ use windows_sys::Win32::System::Threading::*;
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
+/// A window with a moving bar while something runs. Closing it only hides it.
+pub struct Busy(std::sync::Arc<std::sync::atomic::AtomicIsize>);
+
+unsafe extern "system" fn busy_events(h: HWND, msg: u32, _: WPARAM, _: LPARAM, data: isize) -> i32 {
+    if msg == TDN_CREATED as u32 {
+        unsafe {
+            SendMessageW(h, TDM_SET_PROGRESS_BAR_MARQUEE as u32, 1, 30);
+            // -1: the work was done before the window was there
+            if (*(data as *const std::sync::atomic::AtomicIsize)).swap(h as isize, std::sync::atomic::Ordering::SeqCst) == -1 {
+                PostMessageW(h, TDM_CLICK_BUTTON as u32, IDCANCEL as usize, 0);
+            }
+        }
+    }
+    0
+}
+
+pub fn busy(title: &str, text: &str) -> Busy {
+    let shared = std::sync::Arc::new(std::sync::atomic::AtomicIsize::new(0));
+    let (mine, win, title, text, hide) = (shared.clone(), w("Floppa Browser"), w(title), w(text), w("Hide"));
+    std::thread::spawn(move || unsafe {
+        let b = [TASKDIALOG_BUTTON { nButtonID: IDCANCEL, pszButtonText: hide.as_ptr() }];
+        let mut c: TASKDIALOGCONFIG = std::mem::zeroed();
+        c.cbSize = std::mem::size_of::<TASKDIALOGCONFIG>() as u32;
+        c.dwFlags = TDF_SHOW_MARQUEE_PROGRESS_BAR | TDF_ALLOW_DIALOG_CANCELLATION;
+        c.pszWindowTitle = win.as_ptr();
+        c.pszMainInstruction = title.as_ptr();
+        c.pszContent = text.as_ptr();
+        c.cButtons = 1;
+        c.pButtons = b.as_ptr();
+        c.pfCallback = Some(busy_events);
+        c.lpCallbackData = std::sync::Arc::as_ptr(&mine) as isize;
+        TaskDialogIndirect(&c, null_mut(), null_mut(), null_mut());
+        drop(mine);
+    });
+    Busy(shared)
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        let h = self.0.swap(-1, std::sync::atomic::Ordering::SeqCst);
+        if h > 0 {
+            unsafe { PostMessageW(h as HWND, TDM_CLICK_BUTTON as u32, IDCANCEL as usize, 0) };
+        }
+    }
+}
+
 const KEY: &str = r"Software\FloppaBrowser";
 
 fn w(s: &str) -> Vec<u16> {
@@ -21,9 +67,9 @@ pub fn quiet(c: &mut Command) -> &mut Command {
     c.creation_flags(CREATE_NO_WINDOW)
 }
 
-pub fn single_instance() -> bool {
+pub fn single_instance(name: &str) -> bool {
     unsafe {
-        let h = CreateMutexW(null(), 0, w("Local\\FloppaBrowserUpdates").as_ptr());
+        let h = CreateMutexW(null(), 0, w(&format!("Local\\{name}")).as_ptr());
         !h.is_null() && GetLastError() != ERROR_ALREADY_EXISTS
     }
 }
@@ -38,6 +84,10 @@ pub fn read_value(name: &str) -> Option<String> {
 pub fn write_value(name: &str, value: &str) {
     let v = w(value);
     unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, w(KEY).as_ptr(), w(name).as_ptr(), REG_SZ, v.as_ptr().cast(), (v.len() * 2) as u32) };
+}
+
+pub fn remove_autostart() {
+    unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, w(r"Software\Microsoft\Windows\CurrentVersion\Run").as_ptr(), w("Floppa Browser").as_ptr()) };
 }
 
 pub fn delete_key() {
@@ -113,6 +163,30 @@ pub fn close_browser(app: &Path) -> bool {
     false
 }
 
+unsafe extern "system" fn front_window(h: HWND, data: LPARAM) -> i32 {
+    unsafe {
+        let d = &mut *(data as *mut (Vec<u32>, bool));
+        let mut pid = 0;
+        GetWindowThreadProcessId(h, &mut pid);
+        if IsWindowVisible(h) == 0 || GetWindowTextLengthW(h) == 0 || !d.0.contains(&pid) {
+            return 1;
+        }
+        if IsIconic(h) != 0 {
+            ShowWindow(h, SW_RESTORE);
+        }
+        SetForegroundWindow(h);
+        d.1 = true;
+        0
+    }
+}
+
+/// Brings the open browser to the front. False if there is none.
+pub fn show_browser(app: &Path) -> bool {
+    let mut d = (browser_pids(app).unwrap_or_default(), false);
+    unsafe { EnumWindows(Some(front_window), &mut d as *mut (Vec<u32>, bool) as LPARAM) };
+    d.1
+}
+
 /// A Windows dialog with big buttons. Returns the index of the clicked one, None when closed.
 pub fn choose(title: &str, text: &str, buttons: &[&str], footer: &str) -> Option<usize> {
     let labels: Vec<Vec<u16>> = buttons.iter().map(|b| w(b)).collect();
@@ -139,8 +213,4 @@ pub fn choose(title: &str, text: &str, buttons: &[&str], footer: &str) -> Option
 pub fn message(text: &str, error: bool) {
     let icon = if error { MB_ICONERROR } else { MB_ICONINFORMATION };
     unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("Floppa Browser").as_ptr(), MB_OK | icon | MB_SETFOREGROUND) };
-}
-
-pub fn ask(text: &str) -> bool {
-    unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("Floppa Browser").as_ptr(), MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES }
 }

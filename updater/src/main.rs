@@ -1,12 +1,12 @@
 //! Floppa Browser Updates.
 //!
-//! Started every 30 minutes by a scheduled task (`--background`), does its check and exits, so nothing stays in
-//! memory. It downloads a new setup in the background, checks it against the SHA-256 in version.json and installs
+//! Started every 30 minutes by a scheduled task (`--background`), does its check and exits. It downloads a new setup in the background, checks it against the SHA-256 in version.json and installs
 //! it silently as soon as Floppa Browser is closed. It never closes the browser on its own.
 //! Started without arguments (start menu "Floppa Browser Updates") it checks now and shows the result.
 //!
 //! `--is-running`  exit code 1 while Floppa Browser is open (used by the setup)
 //! `--background`  the silent check
+//! `--tray`        the tray icon with its menu (tray.rs), started with Windows; `--tray-exit` ends it
 //! `--import`      brings bookmarks, history and extensions over from Google Chrome (import.rs)
 //! `--first-start` the setup's last step: offers the import on a new install, then opens the browser
 //! `--new-look`    moves a profile that still has the green look of 1.0.0 to the current default look
@@ -15,6 +15,8 @@
 
 mod import;
 mod sys;
+mod tray;
+mod traymenu;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -125,6 +127,8 @@ fn download(info: &Info) -> Result<PathBuf, String> {
 
 /// The browser was uninstalled: remove the task, the registry key, the start menu entry and this folder.
 fn remove_self() {
+    tray::exit();
+    sys::remove_autostart();
     let _ = sys::quiet(Command::new("schtasks").args(["/Delete", "/F", "/TN", TASK])).status();
     sys::delete_key();
     if let Some(roaming) = std::env::var_os("APPDATA") {
@@ -194,16 +198,34 @@ fn interactive() {
         Err(e) => return sys::message(&format!("Could not check for updates.\n\n{e}"), false),
     };
     if !newer(&info.version, &local) {
-        return sys::message(&format!("Floppa Browser {local} is up to date.\n\nUpdates install by themselves while the browser is closed."), false);
+        return sys::message(&format!("Floppa Browser {local} is up to date.\n\nIt also checks by itself every 30 minutes and updates while the browser is closed."), false);
     }
-    if !sys::ask(&format!("Floppa Browser {} is available (you have {local}).\n\n{}\n\nDownload and install it now?", info.version, info.notes)) {
+    let pick = sys::choose(
+        &format!("Floppa Browser {} is available", info.version),
+        &format!("You have {local}.\n\n{}", info.notes),
+        &["Update now\nThe browser closes for a moment and opens your tabs again", "Later\nIt installs by itself while the browser is closed"],
+        "",
+    );
+    if pick != Some(0) {
         return;
     }
-    match download(&info) {
-        Ok(setup) => {
-            let _ = Command::new(setup).spawn();
-        }
-        Err(e) => sys::message(&format!("The update could not be downloaded.\n\n{e}"), true),
+    let busy = sys::busy("Downloading the update...", "You can keep browsing. This takes about a minute.");
+    let setup = download(&info);
+    drop(busy);
+    let setup = match setup {
+        Ok(s) => s,
+        Err(e) => return sys::message(&format!("The update could not be downloaded.\n\n{e}"), true),
+    };
+    let was_open = sys::browser_running(&application_dir());
+    if was_open && !sys::close_browser(&application_dir()) {
+        return sys::message("Floppa Browser could not be closed. The update installs by itself once it is closed.", true);
+    }
+    let busy = sys::busy("Installing the update...", "Floppa Browser opens again in a moment.");
+    let ok = Command::new(setup).arg("/S").status().is_ok_and(|s| s.success());
+    drop(busy);
+    let _ = Command::new(application_dir().join("chrome.exe")).args(was_open.then_some("--restore-last-session")).spawn();
+    if !ok {
+        sys::message("The update could not be installed. It is tried again by itself.", true);
     }
 }
 
@@ -216,9 +238,15 @@ fn main() {
         "--import" => return import::run(false),
         "--first-start" => return import::run(true),
         "--new-look" => return import::new_look(),
+        "--tray" => return tray::run(false),
+        "--tray-menu-test" => return tray::run(true),
+        "--tray-exit" => return tray::exit(),
         _ => {}
     }
-    if !sys::single_instance() {
+    if !sys::single_instance("FloppaBrowserUpdates") {
+        if arg != "--background" {
+            sys::message("An update check is already running. If there is an update, it installs once Floppa Browser is closed.", false);
+        }
         return;
     }
     if arg == "--background" { background() } else { interactive() }
