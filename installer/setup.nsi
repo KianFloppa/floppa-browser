@@ -2,6 +2,9 @@
 ; the first-start settings and the automatic updates. Everything is per user, no admin rights needed.
 ; makensis /DVERSION=1.0.0 /DSTAGE=<folder with the files> /DUBOL_VERSION=... /DCWS_VERSION=... setup.nsi
 Unicode true
+!ifndef ICON_ID
+  !define ICON_ID "test"
+!endif
 !include LogicLib.nsh
 !include FileFunc.nsh
 Name "Floppa Browser"
@@ -92,6 +95,10 @@ Section
   WriteRegStr HKCU "${PROTO2}" "" "Floppa Browser Updates"
   WriteRegStr HKCU "${PROTO2}" "URL Protocol" ""
   WriteRegStr HKCU "${PROTO2}\shell\open\command" "" '"${UPD}\FloppaUpdate.exe"'
+
+  ; Windows keeps showing an icon it knows, so a changed one gets a new file name (= part of its content's hash)
+  File "/oname=floppa-${ICON_ID}.ico" "floppa.ico"
+  ExecWait '"${UPD}\FloppaUpdate.exe" --icons'
 
   ; 1.0.0 had a green theme; profiles that still have exactly that one get the current look
   ExecWait '"${UPD}\FloppaUpdate.exe" --new-look'

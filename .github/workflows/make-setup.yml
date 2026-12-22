@@ -66,7 +66,8 @@ jobs:
           choco install nsis -y --no-progress | Select-Object -Last 3
           $v = (Get-Content floppa/VERSION).Trim()
           $e = Get-Content stage/extensions.json | ConvertFrom-Json
-          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DVERSION=$v" "/DSTAGE=$((Resolve-Path stage).Path)" "/DUBOL_VERSION=$($e.ubol)" "/DCWS_VERSION=$($e.cws)" installer/setup.nsi
+          $icon = (Get-FileHash installer/floppa.ico -Algorithm SHA256).Hash.Substring(0, 8).ToLower()
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DICON_ID=$icon" "/DVERSION=$v" "/DSTAGE=$((Resolve-Path stage).Path)" "/DUBOL_VERSION=$($e.ubol)" "/DCWS_VERSION=$($e.cws)" installer/setup.nsi
           if ($LASTEXITCODE) { exit 1 }
           "VER=$v" | Out-File $env:GITHUB_ENV -Append
           $h = (Get-FileHash stage/FloppaBrowserSetup.exe -Algorithm SHA256).Hash.ToLower()

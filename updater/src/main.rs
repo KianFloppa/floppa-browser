@@ -6,6 +6,7 @@
 //!
 //! `--is-running`  exit code 1 while Floppa Browser is open (used by the setup)
 //! `--background`  the silent check
+//! `--icons`       shortcuts and taskbar pins show the current icon (icon.rs)
 //! `--tray`        the tray icon with its menu (tray.rs), started with Windows; `--tray-exit` ends it
 //! `--import`      brings bookmarks, history and extensions over from Google Chrome (import.rs)
 //! `--first-start` the setup's last step: offers the import on a new install, then opens the browser
@@ -13,6 +14,7 @@
 
 #![windows_subsystem = "windows"]
 
+mod icon;
 mod import;
 mod sys;
 mod tray;
@@ -238,6 +240,7 @@ fn main() {
         "--import" => return import::run(false),
         "--first-start" => return import::run(true),
         "--new-look" => return import::new_look(),
+        "--icons" => return icon::refresh(),
         "--tray" => return tray::run(false),
         "--tray-menu-test" => return tray::run(true),
         "--tray-exit" => return tray::exit(),

@@ -94,11 +94,31 @@ def updater(*args):
     return subprocess.run([str(UPD / "FloppaUpdate.exe"), *args], timeout=600).returncode
 
 
+# 0. start from the published 1.0.0 with its old icon, pinned to the taskbar folder, to test a real update
+old = Path(os.environ["RUNNER_TEMP"]) / "old.exe"
+urllib.request.urlretrieve("https://github.com/KianFloppa/floppa-browser/releases/download/v1.0.0/FloppaBrowserSetup.exe", old)
+subprocess.run([str(old), "/S"], timeout=600)
+desktop = Path(subprocess.run(["powershell", "-c", "[Environment]::GetFolderPath('Desktop')"], capture_output=True, text=True).stdout.strip())
+pins = Path(os.environ["APPDATA"]) / "Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar"
+pins.mkdir(parents=True, exist_ok=True)
+import shutil
+shutil.copyfile(desktop / "Floppa Browser.lnk", pins / "Floppa Browser.lnk")
+subprocess.run(["powershell", "-c", "(New-Object -ComObject Shell.Application).MinimizeAll()"])
+time.sleep(4)
+shot("0_old_icon")
+
 # 1. install
 t = time.time()
 rc = subprocess.run([SETUP, "/S"], timeout=600).returncode
 check("setup runs silently", rc == 0, f"exit {rc}, {time.time() - t:.0f} s")
 check("browser installed", CHROME.exists())
+time.sleep(3)
+shot("0_new_icon")
+subprocess.run(["powershell", "-c", "(New-Object -ComObject Shell.Application).UndoMinimizeAll()"])
+for where in (desktop, pins):
+    r = subprocess.run(["powershell", "-c", f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{where / 'Floppa Browser.lnk'}'); $s.IconLocation; $s.TargetPath"], capture_output=True, text=True).stdout.split("\n")
+    ico = r[0].rsplit(",", 1)[0]
+    check(f"new icon in {where.name}", "FloppaBrowserUpdater" in ico and Path(ico).exists() and "chrome.exe" in r[1], str(r))
 check("version saved", reg(r"Software\FloppaBrowser", "Version") == VERSION, reg(r"Software\FloppaBrowser", "Version"))
 r = subprocess.run(["schtasks", "/Query", "/TN", "Floppa Browser Updates", "/V", "/FO", "LIST"], capture_output=True, text=True)
 check("update task exists", r.returncode == 0, r.stderr.strip())
