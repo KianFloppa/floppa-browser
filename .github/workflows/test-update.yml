@@ -24,7 +24,8 @@ jobs:
       - shell: pwsh
         run: |
           $key = 'HKCU:\Software\FloppaBrowser'
-          Start-Process stage/FloppaBrowserSetup.exe /S -Wait
+          # not -Wait: that would also wait for the tray icon, which keeps running
+          $null = (Start-Process stage/FloppaBrowserSetup.exe /S -PassThru).WaitForExit(300000)
           $want = (Invoke-RestMethod "https://floppabrowser.pages.dev/version.json?t=$(Get-Date -UFormat %s)").version
           Set-ItemProperty $key Version '0.9.0'
           $app = "$env:LOCALAPPDATA\Floppa Browser\Application\chrome.exe"
