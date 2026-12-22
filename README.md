@@ -8,9 +8,18 @@ For the quick win on the normal Chrome, see [Floppa Chrome](https://github.com/K
 
 ## Status
 
-Phase 1: first test build, stock ungoogled-chromium 159.0.8154.58-1.1, to check the build works and how long it takes.
-The Floppa layer (branding, own install folder, icons) is in `floppa/` and is part of every build started after
-2026-12-13. See [docs/PLAN.md](docs/PLAN.md).
+1.0.0 (preview, Chromium 159.0.8154.58) is on the releases page. 1.0.1 (Chromium 159.0.8154.112) is the first public one.
+
+## Releasing
+
+1. Actions > **Build Floppa Browser**: about 30 hours, gives the `chromium` artifact (kept 4 days)
+2. Set `floppa/VERSION`, write `docs/releases/<version>.md`
+3. Actions > **Make and test the Floppa Browser setup** with that run id, publish on: makes `FloppaBrowserSetup.exe`
+   (`installer/`: browser, uBlock Origin Lite, Web Store helper, first-start settings, updater), tests install, first
+   start, adblocker, search, updater and uninstall, then publishes the release
+4. Put version, SHA-256 and link in `site/version.json`: from then on every installed copy updates itself
+   (`updater/`, a scheduled task every 30 minutes that installs only while the browser is closed)
+5. Actions > **Test the automatic update** checks step 4 for real
 
 ## Building (in the cloud, not on the owner's PC)
 
