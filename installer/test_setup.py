@@ -81,6 +81,13 @@ def start():
 def kill():
     subprocess.run(["powershell", "-c", "Get-Process chrome -ea 0 | ? Path -like '*Floppa Browser*' | Stop-Process -Force"])
     time.sleep(3)
+    for _ in range(4):
+        left = subprocess.run(["powershell", "-c", "Get-CimInstance Win32_Process -Filter \"name='chrome.exe'\" | ? ExecutablePath -like '*Floppa Browser*' | % { \"$($_.ProcessId) parent $($_.ParentProcessId) $($_.CommandLine)\" }"], capture_output=True, text=True).stdout.strip()
+        if not left:
+            return
+        print("still running after closing:", left[:600], flush=True)
+        subprocess.run(["powershell", "-c", "Get-Process chrome -ea 0 | ? Path -like '*Floppa Browser*' | Stop-Process -Force"])
+        time.sleep(4)
 
 
 def updater(*args):

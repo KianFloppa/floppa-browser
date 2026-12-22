@@ -9,7 +9,7 @@
     "theme": { "color_scheme2": 2 }
   },
   "homepage_is_newtabpage": true,
-  "bookmark_bar": { "show_on_all_tabs": true, "show_apps_shortcut": false },
+  "bookmark_bar": { "show_on_all_tabs": true, "show_apps_shortcut": false, "show_tab_groups": false },
   "toolbar": {
     "pinned_actions": ["kActionSidePanelShowHistoryCluster", "kActionShowDownloads", "kActionNewIncognitoWindow", "kActionClearBrowsingData"]
   },
