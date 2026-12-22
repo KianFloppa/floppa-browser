@@ -1,4 +1,4 @@
-Start-Process stage/FloppaBrowserSetup.exe /S -Wait
+(Start-Process stage/FloppaBrowserSetup.exe /S -PassThru).WaitForExit(240000)
 $app="$env:LOCALAPPDATA\Floppa Browser\Application"; $upd="$env:LOCALAPPDATA\FloppaBrowserUpdater"
 "== disk"; foreach($d in $app,$upd){ "{0:N0} MB {1}" -f ((gci $d -Recurse -File | measure Length -Sum).Sum/1MB),$d }
 gci $app -Recurse -File | sort Length -Desc | select -First 14 | % { "{0,8:N1} MB {1}" -f ($_.Length/1MB),$_.FullName.Substring($app.Length) }
@@ -12,6 +12,6 @@ Start-Process "$app\chrome.exe" "--user-data-dir=$env:RUNNER_TEMP\p2 --disable-e
 Get-Process chrome -ea 0 | ? Path -like '*Floppa*' | Stop-Process -Force; Start-Sleep 3
 "== services registered"; Get-Service | ? Name -match 'floppa|chromium|elevation' | % Name
 gci $app -Recurse -Include elevation_service.exe,elevated_tracing_service.exe | Remove-Item -Force
-Start-Process "$app\chrome.exe" "--user-data-dir=$env:RUNNER_TEMP\p3 --headless=new --screenshot=$env:RUNNER_TEMP\x.png https://example.com" -Wait
+Start-Process "$app\chrome.exe" "--user-data-dir=$env:RUNNER_TEMP\p3 --headless=new --screenshot=$env:RUNNER_TEMP\x.png https://example.com"; Start-Sleep 15
 "without services: " + (Get-Item "$env:RUNNER_TEMP\x.png" -ea 0).Length
 exit 0
