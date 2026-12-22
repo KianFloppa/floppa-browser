@@ -130,13 +130,15 @@ for name, url in (("2_youtube", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"), 
                   ("4_extensions", "chrome://extensions/"), ("5_version", "chrome://version/"), ("6_settings_search", "chrome://settings/search")):
     t2 = Tab(url)
     get_ = urllib.request.urlopen(f"http://127.0.0.1:9333/json/activate/{t2.id}", timeout=10).read()
-    time.sleep(9)
+    time.sleep(12)
     shot(name)
     if name == "2_youtube":
+        t2.js("document.querySelector('video')?.play().catch(()=>0)")
+        time.sleep(5)
         v = t2.js("(()=>{const v=document.querySelector('video');return v?v.currentTime+' '+v.readyState+' '+v.videoWidth:null})()")
         check("youtube video plays", bool(v) and not str(v).startswith("0 "), v, required=False)
     if name == "3_webstore":
-        check("web store add button", "Add to" in str(t2.js("document.body.innerText")), required=False)
+        check("web store add button", "Add to Chromium" in str(t2.js("document.body.innerText")), required=False)
 
 # 5. typing words in the address bar searches
 Tab("about:blank")

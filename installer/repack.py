@@ -9,6 +9,7 @@ has the new path is passed through unchanged.
 repack.py <mini_installer.exe in> <mini_installer.exe out> <work folder>
 """
 import ctypes
+import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,10 @@ from pathlib import Path
 OLD = "Software\\Google\\Chrome\\Extensions\0".encode("utf-16-le")
 NEW = "Software\\FloppaBrowser\\Extensions\0".encode("utf-16-le")
 assert len(OLD) == len(NEW)
+# Chromium also drops extensions.settings from the first-start file (first_run.cc). In the .58 build the name of that
+# block is a string of its own, right behind its neighbours from initial_preferences_constants; a changed last letter
+# means nothing is dropped. (Later builds: removed in the source.)
+OLD_BLOCK = re.compile(rb"(\0distribution\0+bookmarks\0+extensions\.setting)s\0")
 SEVEN = r"C:\Program Files\7-Zip\7z.exe"
 
 
@@ -90,7 +95,10 @@ def main():
         return
     if n_old != 1 or n_new:
         raise SystemExit("unexpected chrome.dll, not touching it")
-    dll.write_bytes(data.replace(OLD, NEW))
+    data, n = OLD_BLOCK.subn(rb"\1_\0", data.replace(OLD, NEW))
+    if n != 1:
+        raise SystemExit(f"first-start block found {n}x, expected once")
+    dll.write_bytes(data)
     top = next((work / "tree").iterdir())
     run(SEVEN, "a", "-t7z", work / "chrome.7z", top.name, "-mx0", cwd=work / "tree")
     # the options Chromium's create_installer_archive.py uses
