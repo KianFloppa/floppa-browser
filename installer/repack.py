@@ -300,11 +300,6 @@ def main():
     look(dll.parent)
     app_icon(next((work / "tree").rglob("chrome.exe")), "IDR_MAINFRAME")
     app_icon(dll, 101)
-    # only used by installs for all users; ours is per user and Chromium's setup leaves them out there anyway
-    for unused in ("elevation_service.exe", "elevated_tracing_service.exe"):
-        for f in (work / "tree").rglob(unused):
-            f.unlink()
-            print("left out:", unused)
     top = next((work / "tree").iterdir())
     run(SEVEN, "a", "-t7z", work / "chrome.7z", top.name, "-mx0", cwd=work / "tree")
     # the options Chromium's create_installer_archive.py uses
