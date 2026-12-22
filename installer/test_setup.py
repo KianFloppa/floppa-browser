@@ -119,11 +119,12 @@ for name, i in (("uBlock Origin Lite", UBOL), ("Web Store helper", CWS)):
 # 3. ads blocked (and normal requests not)
 tab = Tab("https://example.com/")
 time.sleep(4)
-js = "fetch('%s',{mode:'no-cors'}).then(()=>'loaded',e=>'blocked')"
-ad = tab.js(js % "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js")
-ok = tab.js(js % "https://floppachrome.pages.dev/icon.png")
-check("ad script blocked", ad == "blocked", ad)
-check("normal file loads", ok == "loaded", ok)
+# an image, because uBlock swaps some ad scripts for harmless ones that still "load"
+js = "new Promise(r=>{const i=new Image();i.onload=()=>r('loaded');i.onerror=()=>r('blocked');i.src='%s'})"
+ad = tab.js(js % "https://www.google-analytics.com/collect?v=1&t=pageview&tid=UA-1-1&cid=1")
+ok = tab.js(js % "https://floppabrowser.pages.dev/icon.png")
+check("tracker blocked", ad == "blocked", ad)
+check("normal image loads", ok == "loaded", ok)
 
 # 4. pages
 for name, url in (("2_youtube", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"), ("3_webstore", f"https://chromewebstore.google.com/detail/dark-reader/eimadpbcbfnmbkopoojfekhnkhdbieeh"),
@@ -138,7 +139,14 @@ for name, url in (("2_youtube", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"), 
         v = t2.js("(()=>{const v=document.querySelector('video');return v?v.currentTime+' '+v.readyState+' '+v.videoWidth:null})()")
         check("youtube video plays", bool(v) and not str(v).startswith("0 "), v, required=False)
     if name == "3_webstore":
-        check("web store add button", "Add to Chromium" in str(t2.js("document.body.innerText")), required=False)
+        pos = t2.js("(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^Add to/.test(b.innerText)&&!b.disabled);if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+        check("web store add button is on", isinstance(pos, list), str(pos)[:100])
+        if isinstance(pos, list):
+            for e in ("mousePressed", "mouseReleased"):
+                t2.cmd("Input.dispatchMouseEvent", type=e, x=pos[0], y=pos[1], button="left", clickCount=1)
+            time.sleep(10)
+            shot("3_webstore_install")
+            subprocess.run(["powershell", "-c", "(New-Object -ComObject WScript.Shell).SendKeys('{ESC}')"])
 
 # 5. typing words in the address bar searches
 Tab("about:blank")
