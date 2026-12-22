@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "chromium": "159.0.8154.58",
-  "sha256": "739934e8dda8e1c225e8ea165fb07acd2634ddc651a4cc7071d99809935cf060",
-  "url": "https://github.com/KianFloppa/floppa-browser/releases/download/v1.0.0/FloppaBrowserSetup.exe",
-  "notes": "First version, with adblocker and automatic updates.",
+  "sha256": "1b3bbe9a3a0befc6b242514ca67ffde5b5572936b5438a2c3678b75a8005214b",
+  "url": "https://github.com/KianFloppa/floppa-browser/releases/download/v1.0.1/FloppaBrowserSetup.exe",
+  "notes": "New look, new icon, import from Google Chrome and a tray menu.",
   "date": "2026-12-22"
 }
