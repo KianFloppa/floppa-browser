@@ -12,6 +12,10 @@ For the quick win on the normal Chrome, see [Floppa Chrome](https://github.com/K
 December 15/17 security fixes) follows. Looks (new tab page `floppa/ntp/`, icon, first-start settings) are put in by
 `installer/repack.py`, so they need no new 30-hour build.
 
+## Linux
+
+Arch Linux and CachyOS: see [linux/README.md](linux/README.md). Release: Actions > **Build and test Floppa Browser (Linux)** with publish on.
+
 ## Releasing
 
 1. Actions > **Build Floppa Browser**: about 30 hours, gives the `chromium` artifact (kept 4 days)
