@@ -11,7 +11,7 @@ No compiling: the package takes [ungoogled-chromium's Linux build](https://githu
 | Own profile, Memory Saver on, extension installs ask first | launcher `linux/floppa-browser` (`~/.config/floppa-browser`) |
 | Import from Chrome | `linux/floppa-import` (also reads Chromium) |
 
-Different from Windows: no tray icon and no own updater (pacman does updates), and no extra CPU tuning.
+Different from Windows: no tray icon, and no automatic updates yet (install the newer package by hand).
 The bundled adblocker updates with the package.
 
 Build: `cd linux && makepkg -si`. Cloud build and test: Actions > **Build and test Floppa Browser (Linux)**.
