@@ -142,11 +142,14 @@ def our_logo(size):
     return ROOT / f"floppa/branding/product_logo_{size}.png"
 
 
+OTHER_LOGOS = []  # linux/build.py adds Chromium's own logo, which an unchanged upstream build still carries
+
+
 def is_logo(im):
     """the green ring icon of the first builds, or our current one"""
     raw = im.resize((32, 32)).tobytes()
     green = sum(1 for i in range(0, len(raw), 4) if raw[i + 3] > 200 and raw[i + 1] > 180 and raw[i] < 60 and raw[i + 2] < 140)
-    return green > 150 or alike(im, Image.open(our_logo(256)).convert("RGBA"))
+    return green > 150 or any(alike(im, o) for o in [Image.open(our_logo(256)).convert("RGBA"), *OTHER_LOGOS])
 
 
 def edit_pak(path, change):
@@ -182,13 +185,14 @@ ABOUT_OLD = b'<div class="secondary">$i18n{aboutBrowserVersion}</div>'
 ABOUT_ROW = re.compile(rb'(<div class="flex cr-padded-text">\s*)' + re.escape(ABOUT_OLD) + rb'(\s*</div>)')
 
 
-def about(version):
+def about(version, button=True):
     """Settings > About: our own version, and a button that starts the update check (updater/)"""
+    check = rb"""<cr-button id="floppaUpdate" @click="${()=>{window.location.href='floppabrowser-update:check'}}">Check for updates</cr-button>"""
     return (rb'\1<div id="floppaVersion">Floppa Browser ' + version + rb'</div><div class="secondary">Based on Chromium: $i18n{aboutBrowserVersion}</div>\2'
-            rb"""<cr-button id="floppaUpdate" @click="${()=>{window.location.href='floppabrowser-update:check'}}">Check for updates</cr-button>""")
+            + (check if button else b""))
 
 
-def look(version_dir):
+def look(version_dir, locales="Locales", update_button=True):
     html = (ROOT / "floppa/ntp/new_tab_page_third_party.html").read_bytes()
     script = (ROOT / "floppa/ntp/floppa_ntp.js").read_bytes()
     version = (ROOT / "floppa/VERSION").read_text().strip().encode()
@@ -225,7 +229,7 @@ def look(version_dir):
             new = text + b"\n" + script
         else:
             if ABOUT_OLD in text:
-                new, n = ABOUT_ROW.subn(about(version), new)
+                new, n = ABOUT_ROW.subn(about(version, update_button), new)
                 seen["about page"] += n
             if b'<g id="chrome-product"' in new:
                 new, n = re.subn(rb'<g id="chrome-product"[^>]*>.*?</g>', b'<g id="chrome-product">' + SYMBOL.encode() + b"</g>", new, flags=re.S)
@@ -247,7 +251,7 @@ def look(version_dir):
     print("resources.pak:", edit_pak(version_dir / "resources.pak", pages), seen)
     if not old_blue or not all(seen.values()) or any(seen[k] != 1 for k in ("new tab html", "new tab script", "about page")):
         raise SystemExit(f"a place to change was not found: {seen}, logos for scaled screens {len(old_blue)}")
-    names = sum(edit_pak(p, product_name) for p in (version_dir / "Locales").glob("*.pak"))
+    names = sum(edit_pak(p, product_name) for p in (version_dir / locales).glob("*.pak"))
     print("messages that said Chromium:", names)
     for logo in version_dir.rglob("*Logo.png"):
         ours = ROOT / "floppa/branding" / logo.name
@@ -310,4 +314,5 @@ def main():
     print(f"repacked: {src.stat().st_size} -> {dst.stat().st_size} bytes")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=Floppa Browser
+GenericName=Web Browser
+Comment=A Chromium browser without Google inside
+Exec=floppa-browser %U
+Icon=floppa-browser
+Terminal=false
+StartupNotify=true
+StartupWMClass=floppa-browser
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;application/pdf;
+Actions=new-window;new-private-window;import;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=floppa-browser --new-window
+
+[Desktop Action new-private-window]
+Name=New Incognito Window
+Exec=floppa-browser --incognito
+
+[Desktop Action import]
+Name=Import from Chrome
+Exec=/opt/floppa-browser/floppa-import

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Floppa Browser launcher. Own flags can be added, one per line, to ~/.config/floppa-browser-flags.conf
+APP=/opt/floppa-browser
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+DATA="$CONFIG/floppa-browser"
+
+# first start: Memory Saver on, as in the Windows version
+if [ ! -e "$DATA/Local State" ]; then
+  mkdir -p "$DATA"
+  printf '{"performance_tuning":{"high_efficiency_mode":{"state":2}}}' > "$DATA/Local State"
+fi
+
+FLAGS=""
+if [ -r "$CONFIG/floppa-browser-flags.conf" ]; then
+  FLAGS="$(grep -v '^[[:space:]]*#' "$CONFIG/floppa-browser-flags.conf")"
+fi
+
+export CHROME_WRAPPER=/usr/bin/floppa-browser
+export CHROME_DESKTOP=floppa-browser.desktop
+# shellcheck disable=SC2086
+exec "$APP/chrome" \
+  --user-data-dir="$DATA" \
+  --class=floppa-browser \
+  --extension-mime-request-handling=always-prompt-for-install \
+  --load-extension="$APP/extensions/ubol,$APP/extensions/cws" \
+  $FLAGS "$@"

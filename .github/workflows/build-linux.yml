@@ -1,0 +1,54 @@
+name: Build and test Floppa Browser (Linux)
+# Arch Linux package, tested on Arch and CachyOS. No compiling: takes minutes. Publishing is not part of this.
+on:
+  workflow_dispatch:
+  push:
+    branches: [linux]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel git python python-pillow python-pefile
+      - uses: actions/checkout@v4
+      - name: Make the package
+        run: |
+          useradd -m builder
+          chown -R builder .
+          su builder -c "cd linux && makepkg -f --nodeps"
+          sha256sum linux/*.pkg.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: floppa-browser-linux
+          path: linux/*.pkg.tar.zst
+          compression-level: 0
+          retention-days: 14
+  test:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["archlinux:latest", "cachyos/cachyos:latest"]
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python python-websocket-client xorg-server-xvfb xorg-xauth noto-fonts
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: floppa-browser-linux
+          path: pkg
+      - name: Install and test
+        run: |
+          pacman -U --noconfirm pkg/*.pkg.tar.zst
+          HOME=$(mktemp -d) xvfb-run -a -s "-screen 0 1400x900x24" python linux/test.py shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ strategy.job-index }}
+          path: shots
+          retention-days: 14

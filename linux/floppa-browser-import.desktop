@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Floppa Browser: Import from Chrome
+Exec=/opt/floppa-browser/floppa-import %u
+Icon=floppa-browser
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/floppabrowser-import;

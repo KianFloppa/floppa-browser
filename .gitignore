@@ -1,3 +1,9 @@
 /build
 __pycache__/
 updater/target/
+linux/src/
+linux/pkg/
+linux/crx/
+linux/*.pkg.tar.zst
+linux/*.tar.xz
+__pycache__/

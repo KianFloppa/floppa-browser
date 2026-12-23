@@ -1,0 +1,28 @@
+# Maintainer: KianFloppa <https://github.com/KianFloppa/floppa-browser>
+# Arch Linux and CachyOS. Repackages ungoogled-chromium's Linux build with the Floppa layer (linux/build.py).
+pkgname=floppa-browser
+_floppaver=$(cat "${startdir}/../floppa/VERSION" 2>/dev/null || echo 1.0.2)
+_ugc=159.0.8154.112-1
+pkgver=${_floppaver}
+pkgrel=1
+pkgdesc="A Chromium browser without Google inside (ungoogled-chromium with the Floppa layer)"
+arch=('x86_64')
+url="https://floppabrowser.pages.dev"
+license=('BSD-3-Clause')
+depends=('alsa-lib' 'at-spi2-core' 'cairo' 'dbus' 'expat' 'glib2' 'gtk3' 'libcups' 'libdrm' 'libpulse' 'libx11'
+         'libxcb' 'libxcomposite' 'libxdamage' 'libxext' 'libxfixes' 'libxkbcommon' 'libxrandr' 'mesa' 'nspr' 'nss'
+         'pango' 'python' 'ttf-liberation' 'xdg-utils')
+makedepends=('python-pillow' 'python-pefile')
+optdepends=('kdialog: import from Chrome (KDE)' 'zenity: import from Chrome (GNOME and others)')
+options=('!strip' '!debug')
+source=("https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/${_ugc}/ungoogled-chromium-${_ugc}-x86_64_linux.tar.xz")
+sha256sums=('d80a20197637712e6d93d28803e7dc24fff72e567571284d6c6c5a5f3bceff1c')
+
+build() {
+  mkdir -p crx
+  python "${startdir}/../installer/fetch_extensions.py" crx
+}
+
+package() {
+  python "${startdir}/../linux/build.py" "ungoogled-chromium-${_ugc}-x86_64_linux" "${pkgdir}" crx
+}
