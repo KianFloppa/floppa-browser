@@ -1,8 +1,8 @@
 {
-  "version": "1.0.1",
-  "chromium": "159.0.8154.58",
-  "sha256": "1b3bbe9a3a0befc6b242514ca67ffde5b5572936b5438a2c3678b75a8005214b",
-  "url": "https://github.com/KianFloppa/floppa-browser/releases/download/v1.0.1/FloppaBrowserSetup.exe",
-  "notes": "New look, new icon, import from Google Chrome and a tray menu.",
-  "date": "2026-12-22"
+  "version": "1.0.2",
+  "chromium": "159.0.8154.112",
+  "sha256": "9368321a94779eb61c87db095baf0f91954c224e3e6c95947f0b62f705de68bd",
+  "url": "https://github.com/KianFloppa/floppa-browser/releases/download/v1.0.2/FloppaBrowserSetup.exe",
+  "notes": "Security update: the Chromium fixes from 15 and 17 December, and an About page with its own version.",
+  "date": "2026-12-23"
 }
