@@ -26,6 +26,19 @@ jobs:
           chown -R builder .
           su builder -c "cd linux && makepkg -f --nodeps"
           sha256sum linux/*.pkg.tar.zst
+      - name: Make the one-file download (AppImage) from the same files
+        run: |
+          pacman -S --noconfirm --needed curl file desktop-file-utils
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+          echo "46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1  /tmp/appimagetool" | sha256sum -c
+          chmod +x /tmp/appimagetool
+          linux/appimage.sh /tmp/appimagetool linux/pkg/floppa-browser Floppa-Browser.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: floppa-browser-appimage
+          path: Floppa-Browser.AppImage
+          compression-level: 0
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: floppa-browser-linux
@@ -57,9 +70,25 @@ jobs:
           name: shots-${{ strategy.job-index }}
           path: shots
           retention-days: 14
+  test-appimage:
+    needs: package
+    runs-on: ubuntu-latest
+    container: cachyos/cachyos:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python python-websocket-client xorg-server-xvfb xorg-xauth noto-fonts gtk3 nss alsa-lib libcups mesa libxkbcommon
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: floppa-browser-appimage
+      - name: Start the one-file download and test it
+        run: |
+          chmod +x Floppa-Browser.AppImage
+          export HOME=$(mktemp -d) APPIMAGE_EXTRACT_AND_RUN=1
+          BROWSER_CMD="$PWD/Floppa-Browser.AppImage" xvfb-run -a -s "-screen 0 1400x900x24" python linux/test.py shots
+          grep -q "Exec=\"$PWD/Floppa-Browser.AppImage\"" "$HOME/.local/share/applications/floppa-browser.desktop"
   publish:
     if: inputs.publish
-    needs: test
+    needs: [test, test-appimage]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -69,14 +98,25 @@ jobs:
         with:
           name: floppa-browser-linux
           path: pkg
+      - uses: actions/download-artifact@v4
+        with:
+          name: floppa-browser-appimage
+          path: pkg
       - name: Release (never marked as latest, that stays the Windows one)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(tr -d '[:space:]' < floppa/VERSION)
-          (cd pkg && sha256sum *.pkg.tar.zst > SHA256.txt && cat SHA256.txt)
-          gh release create "linux-v$V" pkg/*.pkg.tar.zst pkg/SHA256.txt --latest=false --target "$GITHUB_SHA" \
-            --title "Floppa Browser $V for Linux" --notes-file "docs/releases/linux-$V.md"
+          (cd pkg && sha256sum *.pkg.tar.zst *.AppImage > SHA256.txt && cat SHA256.txt)
+          if gh release view "linux-v$V" >/dev/null 2>&1; then
+            # already out: add the one-file download and leave the published package as it is
+            (cd pkg && gh release download "linux-v$V" -p '*.pkg.tar.zst' --clobber && sha256sum *.pkg.tar.zst *.AppImage > SHA256.txt)
+            gh release upload "linux-v$V" pkg/Floppa-Browser.AppImage pkg/SHA256.txt --clobber
+            gh release edit "linux-v$V" --notes-file "docs/releases/linux-$V.md" --latest=false
+          else
+            gh release create "linux-v$V" pkg/*.pkg.tar.zst pkg/*.AppImage pkg/SHA256.txt --latest=false --target "$GITHUB_SHA" \
+              --title "Floppa Browser $V for Linux" --notes-file "docs/releases/linux-$V.md"
+          fi
   published:
     if: inputs.publish
     needs: publish
@@ -88,6 +128,7 @@ jobs:
           base=https://github.com/KianFloppa/floppa-browser/releases/download/linux-v1.0.2
           curl -fLO $base/floppa-browser-1.0.2-1-x86_64.pkg.tar.zst
           curl -fLO $base/SHA256.txt
+          curl -fLO $base/Floppa-Browser.AppImage
           sha256sum -c SHA256.txt
           pacman -Sy --noconfirm
           pacman -U --noconfirm floppa-browser-1.0.2-1-x86_64.pkg.tar.zst

@@ -2,6 +2,7 @@
 """Starts the installed Floppa Browser (under xvfb), checks it and takes screenshots. test.py <out folder>"""
 import base64
 import json
+import os
 import subprocess
 import sys
 import time
@@ -12,7 +13,7 @@ import websocket
 
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
-browser = subprocess.Popen(["floppa-browser", "--no-sandbox", "--remote-debugging-port=9333", "--window-size=1400,900"])
+browser = subprocess.Popen([*os.environ.get("BROWSER_CMD", "floppa-browser").split(), "--no-sandbox", "--remote-debugging-port=9333", "--window-size=1400,900"])
 for _ in range(60):
     time.sleep(1)
     try:

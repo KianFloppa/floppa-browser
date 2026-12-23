@@ -14,4 +14,6 @@ No compiling: the package takes [ungoogled-chromium's Linux build](https://githu
 Different from Windows: no tray icon, and no automatic updates yet (install the newer package by hand).
 The bundled adblocker updates with the package.
 
+`Floppa-Browser.AppImage` is the same files as one download (`linux/appimage.sh`); `linux/AppRun` adds it to the app menu on start.
+
 Build: `cd linux && makepkg -si`. Cloud build and test: Actions > **Build and test Floppa Browser (Linux)**.

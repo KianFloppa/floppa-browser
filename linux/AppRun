@@ -1,0 +1,25 @@
+#!/bin/sh
+# Start of the one-file download (AppImage). The first start adds Floppa Browser to the app menu.
+HERE=$(dirname "$(readlink -f "$0")")
+export FLOPPA_APP="$HERE/opt/floppa-browser"
+export FLOPPA_LAUNCH="${APPIMAGE:-$HERE/AppRun}"
+
+if [ "${1:-}" = "--floppa-import" ]; then
+  shift
+  exec python3 "$FLOPPA_APP/floppa-import"
+fi
+
+share="${XDG_DATA_HOME:-$HOME/.local/share}"
+if [ -n "${APPIMAGE:-}" ]; then
+  mkdir -p "$share/applications" "$share/icons/hicolor/256x256/apps"
+  cp "$HERE/floppa-browser.png" "$share/icons/hicolor/256x256/apps/floppa-browser.png"
+  # written on every start, so the menu entry follows the file when it is moved
+  sed "s|^Exec=floppa-browser|Exec=\"$APPIMAGE\"|" "$HERE/floppa-browser.desktop" > "$share/applications/floppa-browser.desktop"
+  sed "s|^Exec=.*|Exec=\"$APPIMAGE\" --floppa-import|" "$HERE/usr/share/applications/floppa-browser-import.desktop" > "$share/applications/floppa-browser-import.desktop"
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$share/applications" >/dev/null 2>&1
+  command -v xdg-mime >/dev/null 2>&1 && xdg-mime default floppa-browser-import.desktop x-scheme-handler/floppabrowser-import >/dev/null 2>&1
+  # KDE: show the new entry in the search right away
+  command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1
+fi
+
+exec "$HERE/usr/bin/floppa-browser" "$@"

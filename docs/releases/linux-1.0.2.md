@@ -1,6 +1,8 @@
 First version for **Arch Linux and CachyOS** (64-bit).
 
-Install:
+**Easiest:** download `Floppa-Browser.AppImage` and open it. If your desktop asks whether it may run, say yes. No terminal or password; it adds itself to the app menu.
+
+Or install it system-wide with the package:
 
 ```
 curl -LO https://github.com/KianFloppa/floppa-browser/releases/download/linux-v1.0.2/floppa-browser-1.0.2-1-x86_64.pkg.tar.zst

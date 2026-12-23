@@ -140,7 +140,7 @@ def main():
         if f == "History":
             report.append("History imported.")
     if pid:
-        subprocess.Popen(["floppa-browser", "--restore-last-session"], start_new_session=True,
+        subprocess.Popen([os.environ.get("FLOPPA_LAUNCH") or "floppa-browser", "--restore-last-session"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return dialog("\n".join(report))
 

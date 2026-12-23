@@ -1,6 +1,6 @@
 #!/bin/sh
 # Floppa Browser launcher. Own flags can be added, one per line, to ~/.config/floppa-browser-flags.conf
-APP=/opt/floppa-browser
+APP="${FLOPPA_APP:-/opt/floppa-browser}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA="$CONFIG/floppa-browser"
 
@@ -15,7 +15,7 @@ if [ -r "$CONFIG/floppa-browser-flags.conf" ]; then
   FLAGS="$(grep -v '^[[:space:]]*#' "$CONFIG/floppa-browser-flags.conf")"
 fi
 
-export CHROME_WRAPPER=/usr/bin/floppa-browser
+export CHROME_WRAPPER="${FLOPPA_LAUNCH:-/usr/bin/floppa-browser}"
 export CHROME_DESKTOP=floppa-browser.desktop
 # shellcheck disable=SC2086
 exec "$APP/chrome" \
