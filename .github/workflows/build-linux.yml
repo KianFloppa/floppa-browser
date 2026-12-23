@@ -2,6 +2,11 @@ name: Build and test Floppa Browser (Linux)
 # Arch Linux package, tested on Arch and CachyOS. No compiling: takes minutes. Publishing is not part of this.
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish as a GitHub release when all checks pass"
+        type: boolean
+        default: false
   push:
     branches: [linux]
 
@@ -52,3 +57,38 @@ jobs:
           name: shots-${{ strategy.job-index }}
           path: shots
           retention-days: 14
+  publish:
+    if: inputs.publish
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: floppa-browser-linux
+          path: pkg
+      - name: Release (never marked as latest, that stays the Windows one)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tr -d '[:space:]' < floppa/VERSION)
+          (cd pkg && sha256sum *.pkg.tar.zst > SHA256.txt && cat SHA256.txt)
+          gh release create "linux-v$V" pkg/*.pkg.tar.zst pkg/SHA256.txt --latest=false --target "$GITHUB_SHA" \
+            --title "Floppa Browser $V for Linux" --notes-file "docs/releases/linux-$V.md"
+  published:
+    if: inputs.publish
+    needs: publish
+    runs-on: ubuntu-latest
+    container: cachyos/cachyos:latest
+    steps:
+      - name: Install the published download like a user would
+        run: |
+          base=https://github.com/KianFloppa/floppa-browser/releases/download/linux-v1.0.2
+          curl -fLO $base/floppa-browser-1.0.2-1-x86_64.pkg.tar.zst
+          curl -fLO $base/SHA256.txt
+          sha256sum -c SHA256.txt
+          pacman -Sy --noconfirm
+          pacman -U --noconfirm floppa-browser-1.0.2-1-x86_64.pkg.tar.zst
+          test -x /usr/bin/floppa-browser
