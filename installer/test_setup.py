@@ -281,31 +281,41 @@ check("updater keeps an installed browser", (UPD / "FloppaUpdate.exe").exists() 
 
 # 6b. manual update with the browser open, for real: "Update now" installs the published version and reopens the browser
 del os.environ["FLOPPA_UPDATE_TEST_JSON"]
-live = json.load(urllib.request.urlopen(urllib.request.Request(f"https://floppabrowser.pages.dev/version.json?t={time.time()}", headers={"User-Agent": "FloppaBrowserUpdates"}), timeout=30))["version"]
-with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\FloppaBrowser", 0, winreg.KEY_SET_VALUE) as k:
-    winreg.SetValueEx(k, "Version", 0, winreg.REG_SZ, "0.9.0")
-subprocess.Popen([str(CHROME)])
-time.sleep(8)
-u = subprocess.Popen([str(UPD / "FloppaUpdate.exe")])
-time.sleep(5)
-shot("10_update_available")
-import ctypes
-U32 = ctypes.windll.user32
-U32.FindWindowW.restype = ctypes.c_void_p
-box = U32.FindWindowW("#32770", "Floppa Browser")
-check("update window is in front", bool(box) and U32.GetWindowLongW(ctypes.c_void_p(box), -20) & 8 == 8)
-U32.PostMessageW(ctypes.c_void_p(box), 0x400 + 102, ctypes.c_size_t(100), ctypes.c_ssize_t(0))  # click on "Update now"
-time.sleep(1.5)
-shot("11_update_downloading")
-try:
-    u.wait(240)
-except subprocess.TimeoutExpired:
-    shot("11_update_stuck")
-    u.kill()
-time.sleep(6)
-shot("12_after_update")
-check("manual update", reg(r"Software\FloppaBrowser", "Version") == live, f'{reg(r"Software\FloppaBrowser", "Version")}, published {live}')
-check("browser open again after it", updater("--is-running") == 1)
+published = json.load(urllib.request.urlopen(urllib.request.Request(f"https://floppabrowser.pages.dev/version.json?t={time.time()}", headers={"User-Agent": "FloppaBrowserUpdates"}), timeout=30))
+live = published["version"]
+# With a newer Chromium than the published one, "Update now" would be a downgrade, which the installer refuses.
+# No user can get there; the real update to this version is tested after publishing (test-update.yml).
+installed = next(APP.glob("*/Installer/setup.exe")).parent.parent.name
+older = [int(x) for x in published["chromium"].split(".")] < [int(x) for x in installed.split(".")]
+if older:
+    print(f"skipped: manual update (published Chromium {published['chromium']} is older than {installed})", flush=True)
+    subprocess.Popen([str(CHROME)])
+    time.sleep(8)
+else:
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\FloppaBrowser", 0, winreg.KEY_SET_VALUE) as k:
+        winreg.SetValueEx(k, "Version", 0, winreg.REG_SZ, "0.9.0")
+    subprocess.Popen([str(CHROME)])
+    time.sleep(8)
+    u = subprocess.Popen([str(UPD / "FloppaUpdate.exe")])
+    time.sleep(5)
+    shot("10_update_available")
+    import ctypes
+    U32 = ctypes.windll.user32
+    U32.FindWindowW.restype = ctypes.c_void_p
+    box = U32.FindWindowW("#32770", "Floppa Browser")
+    check("update window is in front", bool(box) and U32.GetWindowLongW(ctypes.c_void_p(box), -20) & 8 == 8)
+    U32.PostMessageW(ctypes.c_void_p(box), 0x400 + 102, ctypes.c_size_t(100), ctypes.c_ssize_t(0))  # click on "Update now"
+    time.sleep(1.5)
+    shot("11_update_downloading")
+    try:
+        u.wait(240)
+    except subprocess.TimeoutExpired:
+        shot("11_update_stuck")
+        u.kill()
+    time.sleep(6)
+    shot("12_after_update")
+    check("manual update", reg(r"Software\FloppaBrowser", "Version") == live, f'{reg(r"Software\FloppaBrowser", "Version")}, published {live}')
+    check("browser open again after it", updater("--is-running") == 1)
 kill()
 rc = subprocess.run([SETUP, "/S"], timeout=600).returncode
 check("setup over the published version", rc == 0 and reg(r"Software\FloppaBrowser", "Version") == VERSION, f"exit {rc}")
