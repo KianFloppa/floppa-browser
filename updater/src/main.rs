@@ -15,6 +15,7 @@
 #![windows_subsystem = "windows"]
 
 mod icon;
+mod bookmarks;
 mod import;
 mod sys;
 mod tray;

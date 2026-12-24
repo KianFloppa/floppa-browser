@@ -7,3 +7,4 @@ linux/crx/
 linux/*.pkg.tar.zst
 linux/*.tar.xz
 __pycache__/
+linux/import/target/

@@ -123,7 +123,7 @@ def main():
 
     here = ROOT / "linux"
     install(here / "floppa-browser", root / "usr/bin/floppa-browser", 0o755)
-    install(here / "floppa-import", app / "floppa-import", 0o755)
+    install(here / "import/target/release/floppa-import", app / "floppa-import", 0o755)
     for name in ("floppa-browser.desktop", "floppa-browser-import.desktop"):
         install(here / name, root / "usr/share/applications" / name)
     install(ROOT / "installer/initial_preferences", app / "initial_preferences")

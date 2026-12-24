@@ -11,8 +11,8 @@ url="https://floppabrowser.pages.dev"
 license=('BSD-3-Clause')
 depends=('alsa-lib' 'at-spi2-core' 'cairo' 'dbus' 'expat' 'glib2' 'gtk3' 'libcups' 'libdrm' 'libpulse' 'libx11'
          'libxcb' 'libxcomposite' 'libxdamage' 'libxext' 'libxfixes' 'libxkbcommon' 'libxrandr' 'mesa' 'nspr' 'nss'
-         'pango' 'python' 'ttf-liberation' 'xdg-utils')
-makedepends=('python-pillow' 'python-pefile')
+         'pango' 'ttf-liberation' 'xdg-utils')
+makedepends=('cargo' 'python-pillow' 'python-pefile')
 optdepends=('kdialog: import from Chrome (KDE)' 'zenity: import from Chrome (GNOME and others)')
 options=('!strip' '!debug')
 source=("https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/${_ugc}/ungoogled-chromium-${_ugc}-x86_64_linux.tar.xz")
@@ -21,6 +21,7 @@ sha256sums=('d80a20197637712e6d93d28803e7dc24fff72e567571284d6c6c5a5f3bceff1c')
 build() {
   mkdir -p crx
   python "${startdir}/../installer/fetch_extensions.py" crx
+  cargo build --release --manifest-path "${startdir}/import/Cargo.toml"
 }
 
 package() {

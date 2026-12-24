@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - run: pacman -Syu --noconfirm --needed base-devel git python python-pillow python-pefile
+      - run: pacman -Syu --noconfirm --needed base-devel git rust python python-pillow python-pefile
       - uses: actions/checkout@v4
       - name: Make the package
         run: |
@@ -64,6 +64,8 @@ jobs:
         run: |
           pacman -U --noconfirm pkg/*.pkg.tar.zst
           HOME=$(mktemp -d) xvfb-run -a -s "-screen 0 1400x900x24" python linux/test.py shots
+      - name: Test the import from Chrome
+        run: python linux/test_import.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -123,13 +125,15 @@ jobs:
     runs-on: ubuntu-latest
     container: cachyos/cachyos:latest
     steps:
+      - uses: actions/checkout@v4
       - name: Install the published download like a user would
         run: |
-          base=https://github.com/KianFloppa/floppa-browser/releases/download/linux-v1.0.2
-          curl -fLO $base/floppa-browser-1.0.2-1-x86_64.pkg.tar.zst
+          V=$(tr -d '[:space:]' < floppa/VERSION)
+          base=https://github.com/KianFloppa/floppa-browser/releases/download/linux-v$V
+          curl -fLO $base/floppa-browser-$V-1-x86_64.pkg.tar.zst
           curl -fLO $base/SHA256.txt
           curl -fLO $base/Floppa-Browser.AppImage
           sha256sum -c SHA256.txt
           pacman -Sy --noconfirm
-          pacman -U --noconfirm floppa-browser-1.0.2-1-x86_64.pkg.tar.zst
+          pacman -U --noconfirm floppa-browser-$V-1-x86_64.pkg.tar.zst
           test -x /usr/bin/floppa-browser

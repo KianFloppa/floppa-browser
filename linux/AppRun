@@ -6,7 +6,7 @@ export FLOPPA_LAUNCH="${APPIMAGE:-$HERE/AppRun}"
 
 if [ "${1:-}" = "--floppa-import" ]; then
   shift
-  exec python3 "$FLOPPA_APP/floppa-import"
+  exec "$FLOPPA_APP/floppa-import"
 fi
 
 share="${XDG_DATA_HOME:-$HOME/.local/share}"
