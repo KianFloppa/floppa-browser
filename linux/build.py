@@ -117,14 +117,15 @@ def main():
     app = root / APP
     shutil.copytree(src, app, ignore=shutil.ignore_patterns(*LEFT_OUT))
     repack.OTHER_LOGOS.append(repack.Image.open(src / "product_logo_48.png").convert("RGBA"))
-    repack.look(app, locales="locales", update_button=False)
+    repack.look(app, locales="locales", update_button=True)
     leftover_logos(app, repack.OTHER_LOGOS[0])
     strip_programs(app)
 
     here = ROOT / "linux"
     install(here / "floppa-browser", root / "usr/bin/floppa-browser", 0o755)
+    install(here / "floppa-update", app / "floppa-update", 0o755)
     install(here / "import/target/release/floppa-import", app / "floppa-import", 0o755)
-    for name in ("floppa-browser.desktop", "floppa-browser-import.desktop"):
+    for name in ("floppa-browser.desktop", "floppa-browser-import.desktop", "floppa-browser-update.desktop"):
         install(here / name, root / "usr/share/applications" / name)
     install(ROOT / "installer/initial_preferences", app / "initial_preferences")
     brand = ROOT / "floppa/branding"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Floppa Browser: Check for updates
+Exec=/opt/floppa-browser/floppa-update %u
+Icon=floppa-browser
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/floppabrowser-update;

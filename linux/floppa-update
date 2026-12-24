@@ -1,0 +1,4 @@
+#!/bin/sh
+# Settings > About > Check for updates. FloppaOS updates the browser with the system; elsewhere: the download page.
+command -v floppaos-update >/dev/null 2>&1 && exec floppaos-update
+exec xdg-open https://floppabrowser.pages.dev

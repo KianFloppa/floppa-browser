@@ -192,11 +192,43 @@ def about(version, button=True):
             + (check if button else b""))
 
 
+# Settings without the Google leftovers: (text in the settings scripts, what it becomes)
+GOOGLE_LEFTOVERS = {
+    "translate": (b'<settings-section page-title="$i18n{translatePageTitle}">', b'<settings-section page-title="$i18n{translatePageTitle}" style="display:none">'),
+    "wallet": (b'<cr-link-row id="googleWalletButton" ', b'<cr-link-row id="googleWalletButton" style="display:none" '),
+    "account": (b'<cr-link-row id="googleAccountButton" ', b'<cr-link-row id="googleAccountButton" style="display:none" '),
+    "side panel": (b"this.configurableSidePanels_.map(", b"this.configurableSidePanels_.filter((i=>!/Google/.test(i.label))).map("),
+}
+# names in Settings, per language of the .pak file
+RENAMED = {
+    "en": {b"You and Google": b"You", b"Google services": b"Search suggestions", b"Related Google services": b"Passwords"},
+    "de": {"Ich und Google".encode(): b"Du", "Google-Dienste".encode(): "Suchvorschl\u00e4ge".encode(),
+           "Verwandte Google-Dienste".encode(): "Passw\u00f6rter".encode()},
+}
+
+
+def rename_settings(locales):
+    for language, names in RENAMED.items():
+        found = set()
+
+        def rename(_rid, b):
+            if b in names:
+                found.add(b)
+                return names[b]
+
+        for pak in locales.glob(language + "*.pak"):
+            edit_pak(pak, rename)
+        print("renamed in Settings,", language, len(found), "of", len(names))
+        if language == "en" and b"You and Google" not in found:
+            raise SystemExit("the name 'You and Google' was not found")
+
+
 def look(version_dir, locales="Locales", update_button=True):
     html = (ROOT / "floppa/ntp/new_tab_page_third_party.html").read_bytes()
     script = (ROOT / "floppa/ntp/floppa_ntp.js").read_bytes()
     version = (ROOT / "floppa/VERSION").read_text().strip().encode()
     seen = {"new tab html": 0, "new tab script": 0, "about page": 0, "symbols": 0, "header logo": 0, "product logo": 0}
+    seen.update(dict.fromkeys(GOOGLE_LEFTOVERS, 0))
     logos, old_blue = set(), []
 
     def pictures_100(rid, b):
@@ -231,6 +263,10 @@ def look(version_dir, locales="Locales", update_button=True):
             if ABOUT_OLD in text:
                 new, n = ABOUT_ROW.subn(about(version, update_button), new)
                 seen["about page"] += n
+            for name, (old, ours) in GOOGLE_LEFTOVERS.items():
+                if old in new:
+                    seen[name] += new.count(old)
+                    new = new.replace(old, ours)
             if b'<g id="chrome-product"' in new:
                 new, n = re.subn(rb'<g id="chrome-product"[^>]*>.*?</g>', b'<g id="chrome-product">' + SYMBOL.encode() + b"</g>", new, flags=re.S)
                 seen["symbols"] += n
@@ -251,6 +287,7 @@ def look(version_dir, locales="Locales", update_button=True):
     print("resources.pak:", edit_pak(version_dir / "resources.pak", pages), seen)
     if not old_blue or not all(seen.values()) or any(seen[k] != 1 for k in ("new tab html", "new tab script", "about page")):
         raise SystemExit(f"a place to change was not found: {seen}, logos for scaled screens {len(old_blue)}")
+    rename_settings(version_dir / locales)
     names = sum(edit_pak(p, product_name) for p in (version_dir / locales).glob("*.pak"))
     print("messages that said Chromium:", names)
     for logo in version_dir.rglob("*Logo.png"):

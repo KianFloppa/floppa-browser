@@ -8,7 +8,7 @@ For the quick win on the normal Chrome, see [Floppa Chrome](https://github.com/K
 
 ## Status
 
-1.0.2 (Chromium 159.0.8154.112) is public since 2026-12-23 for Windows and for Arch Linux / CachyOS (own section below). Linux is at 1.0.3 since 2026-12-24 (smaller, Chrome import in Rust). Looks (new tab page `floppa/ntp/`, icon, first-start settings) are put in by
+1.0.2 (Chromium 159.0.8154.112) is public since 2026-12-23 for Windows and for Arch Linux / CachyOS (own section below). Linux is at 1.0.4 since 2026-12-24 (update button, Settings without Google leftovers). Looks (new tab page `floppa/ntp/`, icon, first-start settings) are put in by
 `installer/repack.py`, so they need no new 30-hour build.
 
 ## Releasing

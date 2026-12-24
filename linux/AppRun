@@ -9,6 +9,10 @@ if [ "${1:-}" = "--floppa-import" ]; then
   exec "$FLOPPA_APP/floppa-import"
 fi
 
+if [ "${1:-}" = "--floppa-update" ]; then
+  exec "$FLOPPA_APP/floppa-update"
+fi
+
 share="${XDG_DATA_HOME:-$HOME/.local/share}"
 if [ -n "${APPIMAGE:-}" ]; then
   mkdir -p "$share/applications" "$share/icons/hicolor/256x256/apps"
@@ -16,8 +20,10 @@ if [ -n "${APPIMAGE:-}" ]; then
   # written on every start, so the menu entry follows the file when it is moved
   sed "s|^Exec=floppa-browser|Exec=\"$APPIMAGE\"|" "$HERE/floppa-browser.desktop" > "$share/applications/floppa-browser.desktop"
   sed "s|^Exec=.*|Exec=\"$APPIMAGE\" --floppa-import|" "$HERE/usr/share/applications/floppa-browser-import.desktop" > "$share/applications/floppa-browser-import.desktop"
+  sed "s|^Exec=.*|Exec=\"$APPIMAGE\" --floppa-update|" "$HERE/usr/share/applications/floppa-browser-update.desktop" > "$share/applications/floppa-browser-update.desktop"
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$share/applications" >/dev/null 2>&1
   command -v xdg-mime >/dev/null 2>&1 && xdg-mime default floppa-browser-import.desktop x-scheme-handler/floppabrowser-import >/dev/null 2>&1
+  command -v xdg-mime >/dev/null 2>&1 && xdg-mime default floppa-browser-update.desktop x-scheme-handler/floppabrowser-update >/dev/null 2>&1
   # KDE: show the new entry in the search right away
   command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1
 fi
