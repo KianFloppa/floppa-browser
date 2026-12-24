@@ -11,6 +11,7 @@ import io
 import json
 import shutil
 import struct
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -20,7 +21,8 @@ sys.path.insert(0, str(ROOT / "installer"))
 import repack  # noqa: E402
 
 APP = "opt/floppa-browser"
-LEFT_OUT = ("chromedriver", "chrome-wrapper")
+# *.pak.info: lists for Chromium's own developers (which source file each text came from), never read by the browser
+LEFT_OUT = ("chromedriver", "chrome-wrapper", "*.pak.info")
 
 
 def crx_key(b):
@@ -98,6 +100,18 @@ def install(src, dest, mode=0o644):
     dest.chmod(mode)
 
 
+def strip_programs(app):
+    """takes the debugging data out of the programs and libraries: names for developers, not needed to run"""
+    for file in sorted(app.rglob("*")):
+        if file.is_file() and not file.is_symlink():
+            with file.open("rb") as handle:
+                if handle.read(4) != b"\x7fELF":
+                    continue
+            before = file.stat().st_size
+            subprocess.run(["strip", "--strip-unneeded", str(file)], check=True)
+            print(f"stripped {file.name}: {before >> 20} MB -> {file.stat().st_size >> 20} MB")
+
+
 def main():
     src, root, crx = map(Path, sys.argv[1:4])
     app = root / APP
@@ -105,6 +119,7 @@ def main():
     repack.OTHER_LOGOS.append(repack.Image.open(src / "product_logo_48.png").convert("RGBA"))
     repack.look(app, locales="locales", update_button=False)
     leftover_logos(app, repack.OTHER_LOGOS[0])
+    strip_programs(app)
 
     here = ROOT / "linux"
     install(here / "floppa-browser", root / "usr/bin/floppa-browser", 0o755)
