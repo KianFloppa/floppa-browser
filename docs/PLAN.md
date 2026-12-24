@@ -49,3 +49,11 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
   is nothing to leave out
 - NOT removed, owner's decision 2026-12-22: background renderer processes next to the new tab page. First find out
   what they are and what they are for
+
+## Claude in Chrome and background tabs (checked 2026-12-24)
+- Floppa Browser ships Memory Saver on (floppa/apply.py) and keeps Chromium's tab freezing.
+- Chromium (main, discard_eligibility_policy.cc) does not discard a tab with DevTools open (kDevToolsOpen), a pinned tab,
+  the active tab of a window, or a tab an extension marked as not discardable.
+- Not verified: whether the Claude extension's debugger attachment counts as kDevToolsOpen.
+- No stall seen while Claude controlled the browser, so no patch for now. If a Claude tab ever reloads or stops responding:
+  add the site under Settings > Performance > "Always keep these sites active", then consider a patch.
