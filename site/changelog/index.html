@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floppa Browser patch notes</title>
+<meta name="description" content="Floppa Browser is a free, open-source Chromium browser for Windows and Linux built on ungoogled-chromium: Google's background calls removed from the source, an adblocker included, automatic updates and extensions from the Chrome Web Store.">
+<meta name="msvalidate.01" content="9A0A752A0233CA00ADC194C65C154B3F">
+<link rel="canonical" href="https://floppabrowser.pages.dev/changelog/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Floppa Browser: a private, fast Chromium browser">
+<meta property="og:description" content="Free, open-source Chromium browser for Windows and Linux, built on ungoogled-chromium.">
+<meta property="og:url" content="https://floppabrowser.pages.dev/">
+<meta name="theme-color" content="#1a1d21">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/site.css?v=2">
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><img src="/icon.png" alt="" width="32" height="32">FLOPPA <span>BROWSER</span></a><nav><a href="/#new">What's new</a><a href="/#features">Features</a><a href="/changelog/">Patch notes</a><a class="dl small" href="/#download">Download</a></nav></div></header>
+<main class="wrap log"><h1>Patch notes</h1>
+<section><h2>Linux 1.0.4, 24 December</h2><ul><li>New tab page: logo and search box are in the middle</li><li>Icon fills its space, as big as other taskbar icons</li><li>Settings: "You and Google" is now "You", Google leftovers are hidden</li><li>About page: "Check for updates" button (opens Update FloppaOS, elsewhere the download page)</li></ul></section>
+<section><h2>Linux 1.0.3, 24 December</h2><ul><li>About 290 MB smaller when installed (debugging data and developer lists left out)</li><li>Fixed: the ad blocker failed to load after installing the package</li><li>The import from Chrome is rewritten in Rust, so the browser no longer needs Python</li></ul></section>
+<section><h2>Windows 1.0.2, 23 December</h2><ul><li>Chromium 159.0.8154.112 with the Chromium security fixes from 15 and 17 December</li><li><b>Settings &gt; About Floppa Browser</b> shows Floppa Browser's own version, the Chromium version it is based on, and a "Check for updates" button</li><li>The last Chromium logos and names in the settings and messages are replaced</li><li>The new icon also replaces the old one on the desktop, in the start menu and pinned to the taskbar</li><li>"Import from Chrome" on the new tab page opens right away, without an extra question</li></ul></section>
+<section><h2>Linux 1.0.2, 23 December</h2><ul><li>Chromium 159.0.8154.112 (ungoogled-chromium), with the security fixes from 15 and 17 December</li><li>uBlock Origin Lite and the Chromium Web Store helper included, import from Chrome</li><li>No automatic updates yet: install the newer package the same way</li></ul></section>
+<section><h2>Windows 1.0.1, 22 December</h2><ul><li><b>Import from Chrome:</b> a new install asks if you want your bookmarks and history from Google Chrome, and opens the Web Store pages of your Chrome extensions if you like. Later: "Import from Chrome" on the new tab page, or "Floppa Browser Import" in the start menu</li><li><b>New look:</b> neutral dark grey instead of green, home button, bookmarks bar, and buttons for history, downloads, incognito and clearing browsing data</li><li><b>New tab page:</b> black, with a search box and a choice of search engine</li><li><b>Tray icon</b> with New Window, New Incognito Window, Import From Chrome, Check For Updates and Exit. A manual update shows its progress and opens your tabs again</li><li>New icon, and no welcome page on the first start</li></ul></section>
+<section><h2>Windows 1.0.0, 22 December</h2><ul><li>Built on ungoogled-chromium 159.0.8154.58: Google's background connections are removed from the source code</li><li>uBlock Origin Lite is built in and on from the start</li><li>Updates install by themselves while the browser is closed (checked every 30 minutes)</li><li>Extensions install from the Chrome Web Store with the bundled Chromium Web Store helper</li><li>Address bar searches with DuckDuckGo (you can pick another one in the settings)</li><li>Dark green Floppa theme, Memory Saver on, its own profile and install folder</li></ul></section>
+</main>
+<footer><div class="wrap">KianFloppa &middot; <a href="https://github.com/KianFloppa/floppa-browser">Source code</a> &middot; <a href="https://floppachrome.pages.dev/">Floppa Chrome</a> &middot; Built on <a href="https://github.com/ungoogled-software/ungoogled-chromium">ungoogled-chromium</a> and Chromium (BSD-3-Clause). Not affiliated with Google. Chrome is a trademark of Google LLC. &middot; <a href="https://mein.online-impressum.de/kianfloppa/">Imprint</a></div></footer>
+</body>
+</html>
