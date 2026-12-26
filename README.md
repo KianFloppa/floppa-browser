@@ -8,7 +8,7 @@ For the quick win on the normal Chrome, see [Floppa Chrome](https://github.com/K
 
 ## Status
 
-1.0.2 (Chromium 159.0.8154.112) is public since 2026-12-23 for Windows and for Arch Linux / CachyOS (own section below). Linux is at 1.0.5 since 2026-12-26 (lighter, no Gemini extension). Windows 1.0.5 is ready in code (asks before automatic updates) and waits for the next browser build, the old build files are gone. Looks (new tab page `floppa/ntp/`, icon, first-start settings) are put in by
+1.0.2 (Chromium 159.0.8154.112) is public since 2026-12-23 for Windows and for Arch Linux / CachyOS (own section below). Linux is at 1.0.5 since 2026-12-26 (lighter, no Gemini extension). Windows 1.0.5 (same day) is made from the 1.0.2 browser build (run 51083980043): lighter through `installer/repack.py` and the setup, no new build. Looks (new tab page `floppa/ntp/`, icon, first-start settings) are put in by
 `installer/repack.py`, so they need no new 30-hour build.
 
 ## Releasing

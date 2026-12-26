@@ -205,6 +205,10 @@ fn background() {
     if !auto() {
         return;
     }
+    // not in the middle of a match: a setup has about 140 MB. The next look is in 30 minutes
+    if sys::full_screen() {
+        return;
+    }
     let Ok(info) = fetch_info() else { return };
     let local = sys::read_value("Version").unwrap_or_default();
     if !newer(&info.version, &local) {

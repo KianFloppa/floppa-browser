@@ -191,6 +191,17 @@ pub fn new_look() {
     if sys::browser_running(&application_dir()) {
         return;
     }
+    // once: whoever turns it on again in chrome://flags keeps it
+    if sys::read_value("Lighter").is_none() {
+        let file = floppa_dir().join("Local State");
+        let state = if file.exists() { json_file(&file) } else { Some(json!({})) }; // a new install has none yet
+        if let Some(mut s) = state {
+            let ready = !lighter(&mut s) || std::fs::create_dir_all(floppa_dir()).and_then(|_| std::fs::write(&file, s.to_string())).is_ok();
+            if ready {
+                sys::write_value("Lighter", "1");
+            }
+        }
+    }
     let file = profile(&floppa_dir()).join("Preferences");
     let Some(mut p) = json_file(&file) else { return };
     let restyled = restyle(&mut p);
@@ -213,6 +224,21 @@ fn allow_own_links(p: &mut Value) -> bool {
     changed
 }
 
+/// The list under the address bar is drawn by the browser itself again, not by a hidden web page that is always loaded
+/// (chrome://flags/#webui-omnibox-popup, "@2" is Disabled). An own choice there stays.
+fn lighter(state: &mut Value) -> bool {
+    let list = &mut state["browser"]["enabled_labs_experiments"];
+    if list.is_null() {
+        *list = json!([]);
+    }
+    let Some(list) = list.as_array_mut() else { return false };
+    if list.iter().any(|e| e.as_str().is_some_and(|e| e.starts_with("webui-omnibox-popup@"))) {
+        return false;
+    }
+    list.push(json!("webui-omnibox-popup@2"));
+    true
+}
+
 fn restyle(p: &mut Value) -> bool {
     if p["browser"]["theme"]["user_color2"] != -16721574 || p["extensions"]["theme"]["id"] != "user_color_theme_id" {
         return false;
@@ -231,6 +257,17 @@ fn restyle(p: &mut Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lighter_once_and_never_over_an_own_choice() {
+        let mut s = json!({"x": 1});
+        assert!(lighter(&mut s));
+        assert!(!lighter(&mut s));
+        assert_eq!(s, json!({"x": 1, "browser": {"enabled_labs_experiments": ["webui-omnibox-popup@2"]}}));
+        assert!(!lighter(&mut json!({"browser": {"enabled_labs_experiments": ["webui-omnibox-popup@1"]}})));
+        let mut other = json!({"browser": {"enabled_labs_experiments": ["webui-omnibox-popup-debug@1"]}});
+        assert!(lighter(&mut other));
+    }
 
     #[test]
     fn own_links() {

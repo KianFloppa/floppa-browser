@@ -199,6 +199,20 @@ GOOGLE_LEFTOVERS = {
     "account": (b'<cr-link-row id="googleAccountButton" ', b'<cr-link-row id="googleAccountButton" style="display:none" '),
     "side panel": (b"this.configurableSidePanels_.map(", b"this.configurableSidePanels_.filter((i=>!/Google/.test(i.label))).map("),
 }
+# "Gemini in Chrome", an invisible extension built into Chromium: without its background page there is nothing left to run
+GEMINI = re.compile(rb'\s*"background": \{\s*"service_worker": "background\.js",\s*"type": "module"\s*\},')
+
+
+def without_gemini(text):
+    """the manifest without its background page, or None when it is not that one"""
+    if b'"name": "Gemini in Chrome"' not in text or b'"manifest_version"' not in text:
+        return None
+    new, n = GEMINI.subn(b"", text)
+    if n != 1:
+        raise SystemExit("the background page of Gemini in Chrome was not found")
+    return new
+
+
 # names in Settings, per language of the .pak file
 RENAMED = {
     "en": {b"You and Google": b"You", b"Google services": b"Search suggestions", b"Related Google services": b"Passwords"},
@@ -227,7 +241,7 @@ def look(version_dir, locales="Locales", update_button=True):
     html = (ROOT / "floppa/ntp/new_tab_page_third_party.html").read_bytes()
     script = (ROOT / "floppa/ntp/floppa_ntp.js").read_bytes()
     version = (ROOT / "floppa/VERSION").read_text().strip().encode()
-    seen = {"new tab html": 0, "new tab script": 0, "about page": 0, "symbols": 0, "header logo": 0, "product logo": 0}
+    seen = {"new tab html": 0, "new tab script": 0, "about page": 0, "symbols": 0, "header logo": 0, "product logo": 0, "Gemini": 0}
     seen.update(dict.fromkeys(GOOGLE_LEFTOVERS, 0))
     logos, old_blue = set(), []
 
@@ -259,6 +273,9 @@ def look(version_dir, locales="Locales", update_button=True):
         elif b'querySelector("cr-most-visited")' in text and b"callbackRouter.setTheme" in text:
             seen["new tab script"] += 1
             new = text + b"\n" + script
+        elif quiet := without_gemini(text):
+            seen["Gemini"] += 1
+            new = quiet
         else:
             if ABOUT_OLD in text:
                 new, n = ABOUT_ROW.subn(about(version, update_button), new)
@@ -285,7 +302,7 @@ def look(version_dir, locales="Locales", update_button=True):
     print("chrome_200_percent.pak:", edit_pak(version_dir / "chrome_200_percent.pak", pictures))
     edit_pak(version_dir / "chrome_100_percent.pak", pictures)
     print("resources.pak:", edit_pak(version_dir / "resources.pak", pages), seen)
-    if not old_blue or not all(seen.values()) or any(seen[k] != 1 for k in ("new tab html", "new tab script", "about page")):
+    if not old_blue or not all(seen.values()) or any(seen[k] != 1 for k in ("new tab html", "new tab script", "about page", "Gemini")):
         raise SystemExit(f"a place to change was not found: {seen}, logos for scaled screens {len(old_blue)}")
     rename_settings(version_dir / locales)
     names = sum(edit_pak(p, product_name) for p in (version_dir / locales).glob("*.pak"))

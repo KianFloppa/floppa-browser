@@ -54,8 +54,8 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
      (`--disable-component-extensions-with-background-pages`; the PDF viewer stays)
   3. one empty spare renderer (about 18 MB), ready for the next page. Kept: with a few pages open, leaving it out saved nothing
   4. the two bundled extensions right after the start; Chromium ends them after 30 seconds without work
-- Windows has 1 and 2 too. Switches can't be set there without a launcher, so both belong into `floppa/apply.py` with the next
-  browser build (feature default off; no Gemini in `component_loader.cc`)
+- Windows 1.0.5 has both without a new build: 1 through the browser's own setting (chrome://flags/#webui-omnibox-popup, written
+  into Local State once by the setup), 2 by taking the background page out of its manifest (`installer/repack.py`)
 
 - Linux 1.0.5 measured 2026-12-26 (memory of all processes, empty tab, no graphics card): 438 to 418 MB, 11 to 10 processes,
   package 188 to about 147 MB. The installed 498 MB stay: `chrome` alone is 343 MB. Without `chrome_crashpad_handler` the browser

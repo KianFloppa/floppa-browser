@@ -79,6 +79,14 @@ pub fn quiet(c: &mut Command) -> &mut Command {
     c.creation_flags(CREATE_NO_WINDOW)
 }
 
+/// Does a game, a film or a presentation fill the screen right now? Windows itself keeps notifications back by this
+pub fn full_screen() -> bool {
+    use windows_sys::Win32::UI::Shell::*;
+    let mut state = 0;
+    let ok = unsafe { SHQueryUserNotificationState(&mut state) } >= 0;
+    ok && matches!(state, QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+}
+
 pub fn single_instance(name: &str) -> bool {
     unsafe {
         let h = CreateMutexW(null(), 0, w(&format!("Local\\{name}")).as_ptr());

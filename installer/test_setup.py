@@ -78,6 +78,16 @@ def start():
     raise SystemExit("browser did not start")
 
 
+def lighter_profile():
+    """the test profile starts with what the setup wrote for a real one (debugging is not possible with the real folder)"""
+    real = LOCAL / "Floppa Browser" / "User Data" / "Local State"
+    ok = real.exists() and "webui-omnibox-popup@2" in real.read_text(encoding="utf-8")
+    check("lighter address bar list is set", ok)
+    PROFILE.mkdir(parents=True, exist_ok=True)
+    if ok:
+        (PROFILE / "Local State").write_text(json.dumps({"browser": {"enabled_labs_experiments": ["webui-omnibox-popup@2"]}}))
+
+
 def kill():
     subprocess.run(["powershell", "-c", "Get-Process chrome -ea 0 | ? Path -like '*Floppa Browser*' | Stop-Process -Force"])
     time.sleep(3)
@@ -183,11 +193,17 @@ pr = json.loads((OURS / "Default" / "Preferences").read_text(encoding="utf-8"))
 check("green theme replaced", pr["browser"]["theme"] == {"color_scheme2": 2}, str(pr["browser"]["theme"]))
 
 # 2. first start
+lighter_profile()
 v = start()
 print(v)
 time.sleep(25)
 shot("1_first_start")
 check("is-running sees the browser", updater("--is-running") == 1)
+open_now = [(t["type"], t["url"]) for t in get("/json")]
+check("no hidden web page for the address bar list", not any("omnibox-popup" in u for _, u in open_now), str(open_now))
+check("Gemini in Chrome has no background page", not any("admccjkmockfdflocgggjfgdacdodkdf" in u for _, u in open_now))
+used = subprocess.run(["powershell", "-c", "$p=Get-Process chrome | ? Path -like '*Floppa Browser*'; \"$($p.Count) processes, $([int](($p | Measure-Object PrivateMemorySize64 -Sum).Sum/1MB)) MB private, $([int](($p | Measure-Object WorkingSet64 -Sum).Sum/1MB)) MB in all\""], capture_output=True, text=True).stdout.strip()
+print("memory with one new tab:", used, flush=True)
 state = {}
 for f in ("Preferences", "Secure Preferences"):
     p = PROFILE / "Default" / f
