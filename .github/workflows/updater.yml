@@ -1,0 +1,17 @@
+name: Check the Windows updater
+# Compiles and tests updater/ (Rust) on Windows after a change. The setup itself needs a browser build: make-setup.yml.
+on:
+  push:
+    paths: ["updater/**", "installer/setup.nsi", ".github/workflows/updater.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release --locked && cargo build --release --locked
+        shell: bash
+        working-directory: updater
+        env: {RUSTFLAGS: -C target-feature=+crt-static}
