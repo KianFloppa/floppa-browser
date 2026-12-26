@@ -142,7 +142,9 @@ def our_logo(size):
     return ROOT / f"floppa/branding/product_logo_{size}.png"
 
 
-OTHER_LOGOS = []  # linux/build.py adds Chromium's own logo, which an unchanged upstream build still carries
+# the icon a browser build from before 24 December carries (it left a border empty); linux/build.py adds Chromium's own logo,
+# which an unchanged upstream build still has
+OTHER_LOGOS = [Image.open(ROOT / "floppa/branding/before/product_logo_256.png").convert("RGBA")]
 
 
 def is_logo(im):

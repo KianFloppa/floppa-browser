@@ -120,7 +120,7 @@ def main():
     shutil.copytree(src, app, ignore=shutil.ignore_patterns(*LEFT_OUT))
     repack.OTHER_LOGOS.append(repack.Image.open(src / "product_logo_48.png").convert("RGBA"))
     repack.look(app, locales="locales", update_button=True)
-    leftover_logos(app, repack.OTHER_LOGOS[0])
+    leftover_logos(app, repack.OTHER_LOGOS[-1])
     strip_programs(app)
 
     here = ROOT / "linux"
