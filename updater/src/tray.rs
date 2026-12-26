@@ -61,6 +61,7 @@ fn open_menu(hwnd: HWND, x: i32, y: i32) {
         item("New Incognito Window", false),
         item("Import From Chrome", false),
         item("Check For Updates", true),
+        item(crate::auto_label(crate::auto()), false),
         item("Exit", false),
     ];
     let hwnd = hwnd as isize;
@@ -73,6 +74,7 @@ fn open_menu(hwnd: HWND, x: i32, y: i32) {
             1 => browser(Some("--incognito")),
             2 => own(Some("--import")),
             3 => own(None),
+            4 => own(Some("--auto")),
             _ => unsafe {
                 PostMessageW(hwnd as HWND, WM_CLOSE, 0, 0);
             },

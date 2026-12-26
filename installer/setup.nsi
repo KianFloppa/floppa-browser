@@ -112,6 +112,12 @@ Section
   FileClose $1
   nsExec::Exec 'schtasks /Create /F /TN "${TASK}" /XML "$PLUGINSDIR\task.xml"'
   Pop $0
+  ; a new install is asked at its first start whether it may update by itself (FloppaUpdate.exe --first-start)
+  ReadRegStr $2 HKCU "${KEY}" "Version"
+  ${If} $2 == ""
+    IfSilent +2
+      WriteRegStr HKCU "${KEY}" "AutoUpdate" "ask"
+  ${EndIf}
   WriteRegStr HKCU "${KEY}" "Version" "${VERSION}"
   DeleteRegValue HKCU "${KEY}" "Tried"
 

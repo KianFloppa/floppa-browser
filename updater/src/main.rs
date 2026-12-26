@@ -9,7 +9,8 @@
 //! `--icons`       shortcuts and taskbar pins show the current icon (icon.rs)
 //! `--tray`        the tray icon with its menu (tray.rs), started with Windows; `--tray-exit` ends it
 //! `--import`      brings bookmarks, history and extensions over from Google Chrome (import.rs)
-//! `--first-start` the setup's last step: offers the import on a new install, then opens the browser
+//! `--first-start` the setup's last step: asks whether to update by itself (new installs only), offers the import on a new install, then opens the browser
+//! `--auto`      turns automatic updates off or on (tray menu)
 //! `--new-look`    moves a profile that still has the green look of 1.0.0 to the current default look
 
 #![windows_subsystem = "windows"]
@@ -164,6 +165,34 @@ fn finish_rename() {
     }
 }
 
+/// "AutoUpdate" in the registry: "1" yes, "0" no, "ask" a new install that has not answered yet. Installs from before 1.0.5
+/// don't have it: there it has always been on, and nobody is asked again.
+fn auto_from(value: Option<&str>) -> bool {
+    !matches!(value, Some("0" | "ask"))
+}
+
+fn auto() -> bool {
+    auto_from(sys::read_value("AutoUpdate").as_deref())
+}
+
+pub(crate) fn auto_label(on: bool) -> &'static str {
+    if on { "Turn Off Automatic Updates" } else { "Turn On Automatic Updates" }
+}
+
+/// The question at the first start of a new install. Until it is answered nothing is looked for and nothing installed.
+fn ask_auto() {
+    if sys::read_value("AutoUpdate").as_deref() != Some("ask") || std::env::var_os("FLOPPA_IMPORT_TEST").is_some() {
+        return;
+    }
+    let pick = sys::choose(
+        "Allow automatic updates?",
+        "A browser needs security fixes about once a week. Every update is checked against its SHA-256 before it is installed.",
+        &["Yes, update by itself\nLooks every 30 minutes and installs only while the browser is closed", "No, I update myself\nIt never looks by itself. Use Check For Updates in the tray menu"],
+        "You can change this any time in the tray menu.",
+    );
+    sys::write_value("AutoUpdate", if pick == Some(0) { "1" } else { "0" });
+}
+
 fn background() {
     if !application_dir().join("chrome.exe").exists() && !application_dir().join("new_chrome.exe").exists() {
         remove_self();
@@ -172,6 +201,9 @@ fn background() {
     let running = sys::browser_running(&application_dir());
     if !running {
         finish_rename();
+    }
+    if !auto() {
+        return;
     }
     let Ok(info) = fetch_info() else { return };
     let local = sys::read_value("Version").unwrap_or_default();
@@ -195,18 +227,20 @@ fn background() {
 }
 
 fn interactive() {
+    let auto = auto();
     let local = sys::read_value("Version").unwrap_or_default();
     let info = match fetch_info() {
         Ok(i) => i,
         Err(e) => return sys::message(&format!("Could not check for updates.\n\n{e}"), false),
     };
     if !newer(&info.version, &local) {
-        return sys::message(&format!("Floppa Browser {local} is up to date.\n\nIt also checks by itself every 30 minutes and updates while the browser is closed."), false);
+        let more = if auto { "It also checks by itself every 30 minutes and updates while the browser is closed." } else { "Automatic updates are off. You can turn them on in the tray menu." };
+        return sys::message(&format!("Floppa Browser {local} is up to date.\n\n{more}"), false);
     }
     let pick = sys::choose(
         &format!("Floppa Browser {} is available", info.version),
         &format!("You have {local}.\n\n{}", info.notes),
-        &["Update now\nThe browser closes for a moment and opens your tabs again", "Later\nIt installs by itself while the browser is closed"],
+        &["Update now\nThe browser closes for a moment and opens your tabs again", if auto { "Later\nIt installs by itself while the browser is closed" } else { "Later\nNothing is installed until you check again" }],
         "",
     );
     if pick != Some(0) {
@@ -221,14 +255,14 @@ fn interactive() {
     };
     let was_open = sys::browser_running(&application_dir());
     if was_open && !sys::close_browser(&application_dir()) {
-        return sys::message("Floppa Browser could not be closed. The update installs by itself once it is closed.", true);
+        return sys::message(if auto { "Floppa Browser could not be closed. The update installs by itself once it is closed." } else { "Floppa Browser could not be closed. Close it and check for updates again." }, true);
     }
     let busy = sys::busy("Installing the update...", "Floppa Browser opens again in a moment.");
     let ok = Command::new(setup).arg("/S").status().is_ok_and(|s| s.success());
     drop(busy);
     let _ = Command::new(application_dir().join("chrome.exe")).args(was_open.then_some("--restore-last-session")).spawn();
     if !ok {
-        sys::message("The update could not be installed. It is tried again by itself.", true);
+        sys::message(if auto { "The update could not be installed. It is tried again by itself." } else { "The update could not be installed. Check for updates again later." }, true);
     }
 }
 
@@ -239,7 +273,11 @@ fn main() {
     }
     match arg.as_str() {
         "--import" => return import::run(false),
-        "--first-start" => return import::run(true),
+        "--first-start" => {
+            ask_auto();
+            return import::run(true);
+        }
+        "--auto" => return sys::write_value("AutoUpdate", if auto() { "0" } else { "1" }),
         "--new-look" => return import::new_look(),
         "--icons" => return icon::refresh(),
         "--tray" => return tray::run(false),
@@ -271,6 +309,15 @@ mod tests {
         assert!(!newer("1.0.0", "1.0.0"));
         assert!(!newer("0.9", "1.0"));
         assert!(newer("1.0.0", ""));
+    }
+
+    #[test]
+    fn asks_only_new_installs() {
+        assert!(auto_from(None)); // from before the question
+        assert!(auto_from(Some("1")));
+        assert!(!auto_from(Some("0")));
+        assert!(!auto_from(Some("ask")));
+        assert_ne!(auto_label(true), auto_label(false));
     }
 
     #[test]

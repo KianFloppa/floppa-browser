@@ -22,7 +22,9 @@ import repack  # noqa: E402
 
 APP = "opt/floppa-browser"
 # *.pak.info: lists for Chromium's own developers (which source file each text came from), never read by the browser
-LEFT_OUT = ("chromedriver", "chrome-wrapper", "*.pak.info")
+# (chrome_crashpad_handler has to stay: without it the browser does not start on some systems)
+# *_FEMININE and so on: 246 files that only say "nothing here" (18 bytes each)
+LEFT_OUT = ("chromedriver", "chrome-wrapper", "*.pak.info", "*_FEMININE.pak", "*_MASCULINE.pak", "*_NEUTER.pak")
 
 
 def crx_key(b):

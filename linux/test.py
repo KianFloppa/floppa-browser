@@ -58,6 +58,8 @@ def check(what, ok):
         failed.append(what)
 
 
+kinds = [t["url"] for t in tabs]
+check(f"the first start opens only our new tab page: {[u for u in kinds if u.startswith('chrome://')]}", not any("first-run" in u or "omnibox-popup" in u for u in kinds))
 show("newtab", "chrome://newtab/")
 check("new tab page is ours", js("!!document.querySelector('#import') && !!document.querySelector('#engine')"))
 show("version", "chrome://version/")
@@ -66,6 +68,9 @@ check("own profile folder", js("document.body.innerText.includes('/floppa-browse
 show("extensions", "chrome://extensions/")
 names = js("new Promise(r => chrome.developerPrivate.getExtensionsInfo({}, l => r(l.filter(e => e.state === 'ENABLED').map(e => e.name))))")
 check(f"both extensions on: {names}", bool(names) and any("uBlock" in n for n in names) and any("Web Store" in n for n in names))
+show("internals", "chrome://extensions-internals/")
+built_in = [e["name"] for e in json.loads(js("document.body.innerText")) if e["location"] == "COMPONENT"]
+check(f"built-in extensions, only the PDF viewer: {built_in}", len(built_in) == 1 and "PDF" in built_in[0])
 show("about", "chrome://settings/help")
 show("memory", "chrome://settings/performance")
 show("website", "https://duckduckgo.com/?q=floppa")

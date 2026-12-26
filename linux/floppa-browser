@@ -4,10 +4,18 @@ APP="${FLOPPA_APP:-/opt/floppa-browser}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA="$CONFIG/floppa-browser"
 
-# first start: Memory Saver on, as in the Windows version
+# first start: Memory Saver on, as in the Windows version, and our settings
 if [ ! -e "$DATA/Local State" ]; then
   mkdir -p "$DATA"
   printf '{"performance_tuning":{"high_efficiency_mode":{"state":2}}}' > "$DATA/Local State"
+  # Our first-start settings, put in place here instead of by Chromium: it would open ungoogled-chromium's own welcome
+  # page with them. "First Run" says that the first start is done.
+  if [ ! -e "$DATA/Default/Preferences" ]; then
+    mkdir -p "$DATA/Default"
+    cp "$APP/initial_preferences" "$DATA/Default/Preferences"
+    chmod 600 "$DATA/Default/Preferences"
+    : > "$DATA/First Run"
+  fi
 fi
 
 FLAGS=""
@@ -22,6 +30,14 @@ if ! cmp -s "$APP/extensions/ubol/manifest.json" "$EXT/ubol/manifest.json"; then
   mkdir -p "$EXT" && rm -rf "$EXT/ubol" && cp -r "$APP/extensions/ubol" "$EXT/ubol"
 fi
 
+# Lighter: the list under the address bar is drawn by the browser itself, not by a hidden web page that is always loaded
+# (WebUIOmniboxPopup), and Google's built-in, invisible extension "Gemini in Chrome" stays out (the PDF viewer, the other built-in one, has no background page and stays).
+OFF="WebUIOmniboxPopup,WebUIOmniboxFullPopup,WebUIOmniboxAimPopup"
+# Chromium only listens to the last --disable-features: own ones from the file are added to ours
+for flag in $FLAGS "$@"; do
+  case "$flag" in --disable-features=*) OFF="$OFF,${flag#--disable-features=}" ;; esac
+done
+
 export CHROME_WRAPPER="${FLOPPA_LAUNCH:-/usr/bin/floppa-browser}"
 export CHROME_DESKTOP=floppa-browser.desktop
 # shellcheck disable=SC2086
@@ -30,4 +46,5 @@ exec "$APP/chrome" \
   --class=floppa-browser \
   --extension-mime-request-handling=always-prompt-for-install \
   --load-extension="$EXT/ubol,$APP/extensions/cws" \
-  $FLAGS "$@"
+  --disable-component-extensions-with-background-pages \
+  $FLAGS "$@" --disable-features="$OFF"

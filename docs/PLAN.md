@@ -47,8 +47,27 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
   about 87 MB without the two bundled extensions, tray icon 1.2 MB
 - elevation_service.exe and elevated_tracing_service.exe are only in the portable zip, not in the installer, so there
   is nothing to leave out
-- NOT removed, owner's decision 2026-12-22: background renderer processes next to the new tab page. First find out
-  what they are and what they are for
+- Background renderer processes next to the new tab page (owner, 2026-12-22: first find out what they are). Found 2026-12-26:
+  1. `chrome://omnibox-popup.top-chrome`: the list under the address bar as an always loaded web page (about 45 MB). Chromium
+     still has the one drawn by the browser itself, which looks the same. Linux 1.0.5 uses that (`--disable-features=WebUIOmniboxPopup`)
+  2. "Gemini in Chrome", an invisible extension built into Chromium, with a background page. Linux 1.0.5 leaves it out
+     (`--disable-component-extensions-with-background-pages`; the PDF viewer stays)
+  3. one empty spare renderer (about 18 MB), ready for the next page. Kept: with a few pages open, leaving it out saved nothing
+  4. the two bundled extensions right after the start; Chromium ends them after 30 seconds without work
+- Windows has 1 and 2 too. Switches can't be set there without a launcher, so both belong into `floppa/apply.py` with the next
+  browser build (feature default off; no Gemini in `component_loader.cc`)
+
+- Linux 1.0.5 measured 2026-12-26 (memory of all processes, empty tab, no graphics card): 438 to 418 MB, 11 to 10 processes,
+  package 188 to about 147 MB. The installed 498 MB stay: `chrome` alone is 343 MB. Without `chrome_crashpad_handler` the browser
+  did not start in the cloud test, so it stays
+
+## Later: what else could go or become Rust
+- Ad blocker in Rust inside the browser (Brave's `adblock-rust`, MPL-2.0) instead of uBlock Origin Lite: no extension process
+  (about 45 MB while it works), 36 MB less on disk. Needs its own browser build on both systems (Windows about 30 hours) and
+  own list updates. The biggest gain, and the biggest job
+- Chromium Web Store helper (JavaScript extension) as a patch in the browser: about 10 MB, same condition
+- Unused parts out of the program at build time (Gemini, Lens, Cast, WebUI toolbar): smaller `chrome`, same condition
+- Already Rust: updater, tray icon, import from Chrome
 
 ## Claude in Chrome and background tabs (checked 2026-12-24)
 - Floppa Browser ships Memory Saver on (floppa/apply.py) and keeps Chromium's tab freezing.

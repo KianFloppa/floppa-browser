@@ -15,6 +15,8 @@ depends=('alsa-lib' 'at-spi2-core' 'cairo' 'dbus' 'expat' 'glib2' 'gtk3' 'libcup
 makedepends=('cargo' 'python-pillow' 'python-pefile')
 optdepends=('kdialog: import from Chrome (KDE)' 'zenity: import from Chrome (GNOME and others)')
 options=('!strip' '!debug')
+# packs longer and a fifth smaller, unpacking is as fast as before
+COMPRESSZST=(zstd -c -T0 --ultra -20 -)
 source=("https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/${_ugc}/ungoogled-chromium-${_ugc}-x86_64_linux.tar.xz")
 sha256sums=('d80a20197637712e6d93d28803e7dc24fff72e567571284d6c6c5a5f3bceff1c')
 

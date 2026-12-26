@@ -11,7 +11,8 @@ No compiling: the package takes [ungoogled-chromium's Linux build](https://githu
 | Own profile, Memory Saver on, extension installs ask first | launcher `linux/floppa-browser` (`~/.config/floppa-browser`) |
 | Import from Chrome | `linux/import/` in Rust (also reads Chromium) |
 
-Different from Windows: no tray icon, and no automatic updates yet (install the newer package by hand).
+Different from Windows: no tray icon, and no automatic updates, so nothing asks about them: FloppaOS brings new versions with
+Update FloppaOS, elsewhere install the newer package by hand.
 The bundled adblocker updates with the package.
 
 `Floppa-Browser.AppImage` is the same files as one download (`linux/appimage.sh`); `linux/AppRun` adds it to the app menu on start.
