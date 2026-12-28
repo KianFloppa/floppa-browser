@@ -31,7 +31,7 @@ if ! cmp -s "$APP/extensions/ubol/manifest.json" "$EXT/ubol/manifest.json"; then
 fi
 
 # Lighter: the list under the address bar is drawn by the browser itself, not by a hidden web page that is always loaded
-# (WebUIOmniboxPopup), and Google's built-in, invisible extension "Gemini in Chrome" stays out (the PDF viewer, the other built-in one, has no background page and stays).
+# (WebUIOmniboxPopup)
 OFF="WebUIOmniboxPopup,WebUIOmniboxFullPopup,WebUIOmniboxAimPopup"
 # Chromium only listens to the last --disable-features: own ones from the file are added to ours
 for flag in $FLAGS "$@"; do
@@ -46,5 +46,4 @@ exec "$APP/chrome" \
   --class=floppa-browser \
   --extension-mime-request-handling=always-prompt-for-install \
   --load-extension="$EXT/ubol,$APP/extensions/cws" \
-  --disable-component-extensions-with-background-pages \
   $FLAGS "$@" --disable-features="$OFF"

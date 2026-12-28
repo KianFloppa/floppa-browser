@@ -82,20 +82,18 @@
         height: 36px;
         padding: 0 10px;
       }
-      #import {
+      #links { bottom: 22px; display: flex; gap: 14px; inset-inline-start: 24px; position: fixed; }
+      #links button {
         background: none;
         border: 0;
-        bottom: 22px;
         color: inherit;
         cursor: pointer;
         font: 400 14px 'Segoe UI', system-ui, sans-serif;
-        inset-inline-start: 24px;
         opacity: .8;
         padding: 6px;
-        position: fixed;
         text-decoration: underline;
       }
-      #import:hover { opacity: 1; }
+      #links button:hover { opacity: 1; }
     </style>
   </head>
   <body>
@@ -131,7 +129,7 @@
       <input id="q" type="text" autocomplete="off" spellcheck="false" aria-label="Search or type a URL">
       <select id="engine" aria-label="Search engine"></select>
     </div>
-    <button id="import">Import from Chrome</button>
+    <div id="links"><button id="import">Import from Chrome</button><button id="limits">Memory limits</button></div>
     <cr-most-visited></cr-most-visited>
     <script type="module" src="new_tab_page_third_party.js"></script>
     <link rel="stylesheet" href="chrome://resources/css/text_defaults_md.css">

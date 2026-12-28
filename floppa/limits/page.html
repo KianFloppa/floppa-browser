@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Limits</title>
+<style>
+  :root { color-scheme: light dark; --back: #fff; --ink: #202124; --dim: #5f6368; --line: #dadce0; --card: #f6f7f8; --lit: #fbe9e4; }
+  @media (prefers-color-scheme: dark) { :root { --back: #000; --ink: #f2f2f5; --dim: #9a9aa3; --line: #2c2c30; --card: #131315; --lit: #3a1d14; } }
+  body { background: var(--back); box-sizing: border-box; color: var(--ink); font: 14px/1.45 'Segoe UI', system-ui, sans-serif; margin: 0 auto; max-width: 640px; min-width: 440px; padding: 18px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  p { color: var(--dim); margin: 0 0 14px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 0 0 12px; padding: 12px 14px 14px; }
+  h2 { font-size: 14px; margin: 0 0 9px; }
+  .row { display: flex; flex-wrap: wrap; gap: 7px; }
+  button { background: none; border: 1px solid var(--line); border-radius: 8px; color: inherit; cursor: pointer; font: inherit; font-weight: 600; padding: 6px 12px; }
+  button:hover { border-color: #e06c4c; }
+  button:focus-visible { outline: 2px solid #e06c4c; outline-offset: 2px; }
+  button[aria-pressed=true] { background: var(--lit); border-color: #e06c4c; }
+  #say { margin: 0; }
+</style>
+<h1>Limits</h1>
+<p id="now">Measuring</p>
+<section><h2>Memory, all together</h2><div class="row" id="all"></div></section>
+<section><h2>Memory, each tab</h2><div class="row" id="tab"></div></section>
+<section id="cpu-box" hidden><h2>Processor</h2><div class="row" id="cpu"></div></section>
+<p id="say"></p>
+<script type="module" src="page.js"></script>
+</html>

@@ -61,6 +61,11 @@ Chrome Sync for all third-party Chromium browsers in March 2021, and Widevine (N
   package 188 to about 147 MB. The installed 498 MB stay: `chrome` alone is 343 MB. Without `chrome_crashpad_handler` the browser
   did not start in the cloud test, so it stays
 
+- 1.0.6: `floppa/limits` (memory limits) sits in the place of "Gemini in Chrome" in resources.pak, one script that also hands out its
+  page. Chromium 159 keeps the process of a sleeping tab with all its memory (measured 2026-12-29: 520 s, no change), so the limiter
+  ends it; the "crashed" picture on such a tab is a moon (`installer/repack.py`). The Windows browser build is kept in run 51992241300
+  until 2027-01-25 (`floppa-browser-windows-x64`)
+
 ## Later: what else could go or become Rust
 - Ad blocker in Rust inside the browser (Brave's `adblock-rust`, MPL-2.0) instead of uBlock Origin Lite: no extension process
   (about 45 MB while it works), 36 MB less on disk. Needs its own browser build on both systems (Windows about 30 hours) and

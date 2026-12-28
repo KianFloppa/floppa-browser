@@ -49,4 +49,8 @@
   document.querySelector('#import').addEventListener('click', () => {
     window.location.href = 'floppabrowser-import:start';
   });
+  // floppa/limits, built in by installer/repack.py
+  document.querySelector('#limits').addEventListener('click', () => {
+    window.location.href = 'chrome-extension://njbnnmbfeadaaocbkfepnlddknfjiloa/page.html';
+  });
 })();

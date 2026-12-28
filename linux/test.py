@@ -49,6 +49,7 @@ def show(name, url):
     (out / f"{name}.png").write_bytes(base64.b64decode(cmd("Page.captureScreenshot")["data"]))
 
 
+LIMITS = "chrome-extension://njbnnmbfeadaaocbkfepnlddknfjiloa/page.html"
 failed = []
 
 
@@ -70,7 +71,18 @@ names = js("new Promise(r => chrome.developerPrivate.getExtensionsInfo({}, l => 
 check(f"both extensions on: {names}", bool(names) and any("uBlock" in n for n in names) and any("Web Store" in n for n in names))
 show("internals", "chrome://extensions-internals/")
 built_in = [e["name"] for e in json.loads(js("document.body.innerText")) if e["location"] == "COMPONENT"]
-check(f"built-in extensions, only the PDF viewer: {built_in}", len(built_in) == 1 and "PDF" in built_in[0])
+check(f"built-in extensions, only the PDF viewer and our limits: {built_in}", len(built_in) == 2 and any("PDF" in n for n in built_in) and "Floppa Limits" in built_in)
+show("limits", LIMITS)
+check("the limits page measures the browser", js("document.getElementById('now').textContent.includes('MB') || document.getElementById('now').textContent.includes('GB')"))
+js("Promise.all([1,2,3].map(n => chrome.tabs.create({url: 'https://example.com/?' + n, active: false}))).then(() => 1)")
+time.sleep(6)
+js("chrome.storage.local.set({all: 1}).then(() => 1)")
+time.sleep(6)
+slept = js("chrome.tabs.query({url: 'https://example.com/*'}).then(t => t.map(x => x.discarded).join())")
+check(f"over the limit, unused tabs go to sleep: {slept}", slept == "true,true,true")
+left = js("chrome.processes.getProcessInfo([], false).then(async r => { const s = new Set((await chrome.tabs.query({discarded: true})).map(t => t.id)); return Object.values(r).filter(p => p.type === 'renderer' && p.tasks.some(t => s.has(t.tabId))).length })")
+check(f"and their processes are gone: {left} left", left == 0)
+js("chrome.storage.local.set({all: 0}).then(() => 1)")
 show("about", "chrome://settings/help")
 show("memory", "chrome://settings/performance")
 show("website", "https://duckduckgo.com/?q=floppa")

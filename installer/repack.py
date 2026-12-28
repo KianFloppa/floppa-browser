@@ -14,6 +14,7 @@ repack.py <mini_installer.exe in> <mini_installer.exe out> <work folder>
 import base64
 import ctypes
 import gzip
+import hashlib
 import io
 import re
 import shutil
@@ -24,9 +25,11 @@ from ctypes import wintypes
 from pathlib import Path
 
 import pefile
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "floppa/limits"))
+import pack  # noqa: E402
 
 OLD = "Software\\Google\\Chrome\\Extensions\0".encode("utf-16-le")
 NEW = "Software\\FloppaBrowser\\Extensions\0".encode("utf-16-le")
@@ -201,18 +204,33 @@ GOOGLE_LEFTOVERS = {
     "account": (b'<cr-link-row id="googleAccountButton" ', b'<cr-link-row id="googleAccountButton" style="display:none" '),
     "side panel": (b"this.configurableSidePanels_.map(", b"this.configurableSidePanels_.filter((i=>!/Google/.test(i.label))).map("),
 }
-# "Gemini in Chrome", an invisible extension built into Chromium: without its background page there is nothing left to run
-GEMINI = re.compile(rb'\s*"background": \{\s*"service_worker": "background\.js",\s*"type": "module"\s*\},')
+# "Gemini in Chrome", an invisible extension built into Chromium (a manifest and one script), goes. In its place: our own
+# memory limits (floppa/limits), so they need no download, no question to the user and no build of the browser
+def is_gemini(text):
+    return b'"name": "Gemini in Chrome"' in text and b'"manifest_version"' in text
 
 
-def without_gemini(text):
-    """the manifest without its background page, or None when it is not that one"""
-    if b'"name": "Gemini in Chrome"' not in text or b'"manifest_version"' not in text:
-        return None
-    new, n = GEMINI.subn(b"", text)
-    if n != 1:
-        raise SystemExit("the background page of Gemini in Chrome was not found")
-    return new
+# A sleeping tab gives its memory back when its process ends (floppa/limits/core.js). Chromium draws its "crashed" face on
+# the tab then, so that picture (found by its pixels) becomes a moon
+FACE = "7ac1b04cc21d0aa8c1a9376c8527d234f84238253bd74dcd18b69b46e0d3aaf1"
+
+
+def is_face(b):
+    im = square_png(b)
+    return bool(im) and im.width == 16 and hashlib.sha256(im.convert("RGBA").tobytes()).hexdigest() == FACE
+
+
+def moon(size):
+    n = size * 8
+    im = Image.new("L", (n, n))
+    draw = ImageDraw.Draw(im)
+    draw.ellipse((n * .1, n * .1, n * .9, n * .9), 255)
+    draw.ellipse((n * .36, -n * .02, n * 1.08, n * .7), 0)
+    out = Image.new("RGBA", (size, size), (128, 134, 139, 255))
+    out.putalpha(im.resize((size, size), Image.LANCZOS))
+    data = io.BytesIO()
+    out.save(data, "PNG")
+    return data.getvalue()
 
 
 # names in Settings, per language of the .pak file
@@ -243,11 +261,14 @@ def look(version_dir, locales="Locales", update_button=True):
     html = (ROOT / "floppa/ntp/new_tab_page_third_party.html").read_bytes()
     script = (ROOT / "floppa/ntp/floppa_ntp.js").read_bytes()
     version = (ROOT / "floppa/VERSION").read_text().strip().encode()
-    seen = {"new tab html": 0, "new tab script": 0, "about page": 0, "symbols": 0, "header logo": 0, "product logo": 0, "Gemini": 0}
+    seen = {"new tab html": 0, "new tab script": 0, "about page": 0, "symbols": 0, "header logo": 0, "product logo": 0, "Gemini": 0, "Limits": 0}
     seen.update(dict.fromkeys(GOOGLE_LEFTOVERS, 0))
-    logos, old_blue = set(), []
+    logos, old_blue, faces = set(), [], set()
 
     def pictures_100(rid, b):
+        if is_face(b):
+            faces.add(rid)
+            return moon(16)
         im = square_png(b)
         if im and is_logo(im):
             logos.add(rid)
@@ -261,6 +282,8 @@ def look(version_dir, locales="Locales", update_button=True):
 
     def pictures(rid, b):
         im = square_png(b)
+        if im and rid in faces:
+            return moon(im.width)
         if im and im.width in (16, 24, 32, 48, 64, 128, 256) and (rid in logos or any(alike(im, o) for o in old_blue)):
             return our_logo(im.width).read_bytes()
 
@@ -275,9 +298,14 @@ def look(version_dir, locales="Locales", update_button=True):
         elif b'querySelector("cr-most-visited")' in text and b"callbackRouter.setTheme" in text:
             seen["new tab script"] += 1
             new = text + b"\n" + script
-        elif quiet := without_gemini(text):
-            seen["Gemini"] += 1
-            new = quiet
+        elif is_gemini(text):
+            seen["Gemini"] = rid
+            new = pack.manifest()
+        elif seen["Gemini"] and rid == seen["Gemini"] + 1:
+            if b"gemini.google.com" not in text:
+                raise SystemExit("the script of Gemini in Chrome was not found")
+            seen["Limits"] += 1
+            new = pack.script()
         else:
             if ABOUT_OLD in text:
                 new, n = ABOUT_ROW.subn(about(version, update_button), new)
@@ -304,7 +332,9 @@ def look(version_dir, locales="Locales", update_button=True):
     print("chrome_200_percent.pak:", edit_pak(version_dir / "chrome_200_percent.pak", pictures))
     edit_pak(version_dir / "chrome_100_percent.pak", pictures)
     print("resources.pak:", edit_pak(version_dir / "resources.pak", pages), seen)
-    if not old_blue or not all(seen.values()) or any(seen[k] != 1 for k in ("new tab html", "new tab script", "about page", "Gemini")):
+    if len(faces) != 1:
+        raise SystemExit(f"the picture of a crashed tab was not found: {faces}")
+    if not old_blue or not all(seen.values()) or any(seen[k] != 1 for k in ("new tab html", "new tab script", "about page", "Limits")):
         raise SystemExit(f"a place to change was not found: {seen}, logos for scaled screens {len(old_blue)}")
     rename_settings(version_dir / locales)
     names = sum(edit_pak(p, product_name) for p in (version_dir / locales).glob("*.pak"))
