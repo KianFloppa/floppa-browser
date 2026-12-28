@@ -302,7 +302,7 @@ def look(version_dir, locales="Locales", update_button=True):
             seen["Gemini"] = rid
             new = pack.manifest()
         elif seen["Gemini"] and rid == seen["Gemini"] + 1:
-            if b"gemini.google.com" not in text:
+            if b"allowedUrlPatterns" not in text:  # not its address: ungoogled-chromium changes those
                 raise SystemExit("the script of Gemini in Chrome was not found")
             seen["Limits"] += 1
             new = pack.script()
