@@ -1,8 +1,8 @@
 {
-  "version": "1.0.5",
+  "version": "1.0.6",
   "chromium": "159.0.8154.112",
-  "sha256": "c40fcc3ce2a2149fa89d4b723e91af4f9a413f9dab78e4ca76953977507de59c",
-  "url": "https://github.com/KianFloppa/floppa-browser/releases/download/v1.0.5/FloppaBrowserSetup.exe",
-  "notes": "Lighter: Google's hidden Gemini extension and a hidden web page for the address bar list no longer run. No update downloads during a game.",
-  "date": "2026-12-26"
+  "sha256": "abdab2e82882ae8f9cf4329f74c40d822557617b60dab7d526d81bd68fd18150",
+  "url": "https://github.com/KianFloppa/floppa-browser/releases/download/v1.0.6/FloppaBrowserSetup.exe",
+  "notes": "Memory limits for all tabs together and for each tab, on the new tab page. Sleeping tabs really give their memory back now.",
+  "date": "2026-12-29"
 }
