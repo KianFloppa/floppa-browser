@@ -1,4 +1,52 @@
 #!/bin/sh
-# Settings > About > Check for updates. FloppaOS updates the browser with the system; elsewhere: the download page.
-command -v floppaos-update >/dev/null 2>&1 && exec floppaos-update
-exec xdg-open https://floppabrowser.pages.dev
+# Settings > About > Check for updates: looks first and says what it found. Only when there is something new it offers the way there.
+# FloppaOS: the browser comes with the system's updates. Elsewhere: the releases on GitHub.
+T="Floppa Browser"
+HERE="$(dirname "$(readlink -f "$0")")"
+HAVE="$(cat "$HERE/floppa-version" 2>/dev/null)"
+
+# busy TEXT: a window until found() closes it (exec, so that it is this very process). tell TEXT: a window with OK. ask TEXT BUTTON: true when the button was pressed
+if command -v kdialog >/dev/null 2>&1; then
+  busy() { exec kdialog --title "$T" --icon floppa-browser --msgbox "$1"; }
+  tell() { kdialog --title "$T" --icon floppa-browser --msgbox "$1"; }
+  ask() { kdialog --title "$T" --icon floppa-browser --yes-label "$2" --no-label "Later" --yesno "$1"; }
+elif command -v zenity >/dev/null 2>&1; then
+  busy() { exec zenity --info --title="$T" --text="$1"; }
+  tell() { zenity --info --title="$T" --text="$1"; }
+  ask() { zenity --question --title="$T" --text="$1" --ok-label="$2" --cancel-label="Later"; }
+else
+  busy() { exec notify-send "$T" "$1"; }
+  tell() { notify-send "$T" "$1"; }
+  ask() { notify-send "$T" "$1"; true; }
+fi
+busy "Checking for updates..." >/dev/null 2>&1 &
+WAIT=$!
+found() { kill "$WAIT" 2>/dev/null; wait "$WAIT" 2>/dev/null; }
+
+if command -v floppaos-update >/dev/null 2>&1; then
+  R="$(floppaos-update --check 2>/dev/null | tail -n 1)"
+  found
+  NEW="$(printf '%s' "$R" | sed -n 's/.*{"name": "[Ff]loppa[- ][Bb]rowser", "from": "[^"]*", "to": "\([^"]*\)"}.*/\1/p')"
+  NEW="${NEW%-*}"
+  case "$R" in
+    *'"found": "none"'*) tell "$T $HAVE is up to date." ;;
+    *'"found": "some"'*)
+      if [ -n "$NEW" ]; then
+        ask "$T $NEW is available. You have $HAVE." "Open Update FloppaOS" && exec floppaos-update
+      else
+        tell "$T $HAVE is up to date."
+      fi ;;
+    *) tell "Could not check for updates. Is the internet connected?" ;;
+  esac
+else
+  NEW="$(curl -sfL -m 20 'https://api.github.com/repos/KianFloppa/floppa-browser/releases?per_page=20' 2>/dev/null | sed -n 's/.*"tag_name": *"linux-v\([0-9.]*\)".*/\1/p' | sort -V | tail -n 1)"
+  found
+  if [ -z "$NEW" ]; then
+    tell "Could not check for updates. Is the internet connected?"
+  elif [ -z "$HAVE" ] || [ "$(printf '%s\n%s\n' "$NEW" "$HAVE" | sort -V | tail -n 1)" != "$HAVE" ]; then
+    ask "$T $NEW is available. You have $HAVE." "Open the download page" && exec xdg-open https://floppabrowser.pages.dev
+  else
+    tell "$T $HAVE is up to date."
+  fi
+fi
+exit 0

@@ -8,7 +8,7 @@ For the quick win on the normal Chrome, see [Floppa Chrome](https://github.com/K
 
 ## Status
 
-Linux is at 1.0.7 since 2026-12-29 (an Emoji entry in the right-click menu of text fields on FloppaOS, `floppa/limits/worker.js`). 1.0.6 (Chromium 159.0.8154.112, memory limits in `floppa/limits`) is public since 2026-12-29 for Windows and for Arch Linux / CachyOS (own section below). Linux is at 1.0.5 since 2026-12-26 (lighter, no Gemini extension). Windows 1.0.5 (same day) is made from the 1.0.2 browser build (run 51083980043): lighter through `installer/repack.py` and the setup, no new build. Looks (new tab page `floppa/ntp/`, icon, first-start settings) are put in by
+Linux is at 1.0.8 since 2026-12-29 (the update button looks first and says what it found, `linux/floppa-update`; 1.0.7: an Emoji entry in the right-click menu of text fields on FloppaOS, `floppa/limits/worker.js`). 1.0.6 (Chromium 159.0.8154.112, memory limits in `floppa/limits`) is public since 2026-12-29 for Windows and for Arch Linux / CachyOS (own section below). Linux is at 1.0.5 since 2026-12-26 (lighter, no Gemini extension). Windows 1.0.5 (same day) is made from the 1.0.2 browser build (run 51083980043): lighter through `installer/repack.py` and the setup, no new build. Looks (new tab page `floppa/ntp/`, icon, first-start settings) are put in by
 `installer/repack.py`, so they need no new 30-hour build.
 
 ## Releasing

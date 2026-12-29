@@ -126,6 +126,7 @@ def main():
     here = ROOT / "linux"
     install(here / "floppa-browser", root / "usr/bin/floppa-browser", 0o755)
     install(here / "floppa-update", app / "floppa-update", 0o755)
+    install(ROOT / "floppa/VERSION", app / "floppa-version")
     install(here / "import/target/release/floppa-import", app / "floppa-import", 0o755)
     for name in ("floppa-browser.desktop", "floppa-browser-import.desktop", "floppa-browser-update.desktop"):
         install(here / name, root / "usr/share/applications" / name)
