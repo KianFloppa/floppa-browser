@@ -15,6 +15,15 @@ async function plan() {
   if (!(await chrome.alarms.get('tidy'))) await chrome.alarms.create('tidy', { periodInMinutes: 10 })
   if (own) look()
 }
+// FloppaOS has an emoji picker: right-click in a text field opens it, as on Windows, where Chromium brings that entry itself
+async function menu() {
+  const facts = await system({ facts: true })
+  await chrome.contextMenus.removeAll()
+  if (facts?.emoji) chrome.contextMenus.create({ id: 'emoji', title: 'Emoji', contexts: ['editable'] })
+}
+chrome.contextMenus.onClicked.addListener(() => system({ open: 'emoji' }))
+chrome.runtime.onStartup.addListener(menu)
+chrome.runtime.onInstalled.addListener(menu)
 chrome.alarms.onAlarm.addListener(a => a.name === 'look' ? look() : end())
 chrome.storage.onChanged.addListener(plan)
 chrome.runtime.onStartup.addListener(plan)

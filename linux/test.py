@@ -73,6 +73,7 @@ show("internals", "chrome://extensions-internals/")
 built_in = [e["name"] for e in json.loads(js("document.body.innerText")) if e["location"] == "COMPONENT"]
 check(f"built-in extensions, only the PDF viewer and our limits: {built_in}", len(built_in) == 2 and any("PDF" in n for n in built_in) and "Floppa Limits" in built_in)
 show("limits", LIMITS)
+check("no Emoji entry where there is no picker (FloppaOS has one)", js("chrome.contextMenus.update('emoji', {}).then(() => false, () => true)"))
 check("the limits page measures the browser", js("document.getElementById('now').textContent.includes('MB') || document.getElementById('now').textContent.includes('GB')"))
 js("Promise.all([1,2,3].map(n => chrome.tabs.create({url: 'https://example.com/?' + n, active: false}))).then(() => 1)")
 time.sleep(6)

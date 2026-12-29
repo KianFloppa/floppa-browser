@@ -19,7 +19,7 @@ def manifest():
         "description": "Memory limits for Floppa Browser",
         "key": KEY,
         "background": {"service_worker": "background.js", "type": "module"},
-        "permissions": ["alarms", "nativeMessaging", "processes", "storage", "system.memory", "tabs"],
+        "permissions": ["alarms", "contextMenus", "nativeMessaging", "processes", "storage", "system.memory", "tabs"],
         "web_accessible_resources": [{"resources": ["page.html"], "matches": ["<all_urls>"]}],
     }, indent=1).encode()
 
